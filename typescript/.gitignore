@@ -1,0 +1,5 @@
+node_modules/
+dist/
+# Copied from the repository root by prepack.mjs, so that the package ships them
+vectors/
+CHANGELOG.md

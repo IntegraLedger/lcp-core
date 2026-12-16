@@ -1,0 +1,6 @@
+packages:
+  - "typescript"
+
+minimumReleaseAge: 1440
+trustPolicy: no-downgrade
+strictDepBuilds: true

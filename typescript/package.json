@@ -1,0 +1,54 @@
+{
+  "name": "@integraledger/lcp-core",
+  "version": "0.1.0",
+  "description": "The pure core of the Legal Context Protocol (LCP): assemble an Agentic Transaction Record (ATR), hash it to H, compare hashes, write and read H's forms, canonical JSON, base64, one exact JSON reader, and the seller's discovery document.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/IntegraLedger/lcp-core.git",
+    "directory": "typescript"
+  },
+  "homepage": "https://github.com/IntegraLedger/lcp-core/tree/main/typescript#readme",
+  "bugs": "https://github.com/IntegraLedger/lcp-core/issues",
+  "keywords": [
+    "legal-context-protocol",
+    "lcp",
+    "agentic-transaction-record",
+    "atr",
+    "agentic-commerce",
+    "sha256",
+    "canonical-json",
+    "rfc8785"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=24.22.1"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "vectors",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node boundaries.mjs && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "pnpm run build && node --test vectors.test.mjs",
+    "prepack": "node prepack.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "7.0.2"
+  }
+}

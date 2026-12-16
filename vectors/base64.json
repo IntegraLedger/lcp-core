@@ -1,0 +1,486 @@
+{
+  "about": "encodeBase64 and decodeBase64: standard base64 with padding (RFC 4648 section 4); encodeBase64Url and decodeBase64Url: URL-safe base64 without padding (RFC 4648 section 5). Each reads one canonical spelling only.",
+  "basis": "The foobar cases are RFC 4648 section 10's published vectors. The others were computed here with Python's base64 module. A spelling is canonical when it is exactly what encoding its bytes gives: RFC 4648 section 3.5 lets a decoder refuse non-zero unused bits, and these functions do.",
+  "format": "Each file is one JSON object: `about` says what the file covers, `basis` says where its expected values come from, `format` is this text, and `cases` is a list. Each case has a `name`, a `function` (the exported name, as the TypeScript package spells it; a constant is named as a function with no input), an `input` object holding the function's arguments by name, and exactly one of `output` (the expected result; null where the function gives no value, as for a reference of a type it does not recognise) or `refusal`. A refusal is named by one fixed word, which every language's package puts on the error it raises, as the error's `code`; the error's message explains it and is not fixed. The words: wrong-type (a value of the wrong type, or a required member absent); wrong-length (a hash that is not 32 bytes); bad-form (text or bytes not in their one written form); no-json-form (a value JSON cannot write); not-json (text that is not JSON); inexact-number (a number whose value a double does not hold exactly, or at all); byte-order-mark (a byte-order mark before JSON text); duplicate-member (an object that names a member twice). Conventions: a string argument may be given as {\"repeat\": [[text, count], ...]}, the string made of each text repeated its count of times, in order; bytes are written as lowercase hex without a prefix; where an argument is bytes, an object {\"notBytes\": X} passes X itself, unconverted, to test a refusal of a wrong type; integers wider than a JSON number can hold are written as decimal strings; a double given as {\"double\": \"<16 hex digits>\"} is the IEEE 754 binary64 value with those bits, big-endian. A runner that meets a function, a refusal word or a key it does not know fails.",
+  "cases": [
+    {
+      "name": "RFC 4648 section 10: empty",
+      "function": "encodeBase64",
+      "input": {
+        "bytes": ""
+      },
+      "output": ""
+    },
+    {
+      "name": "read the empty string",
+      "function": "decodeBase64",
+      "input": {
+        "text": ""
+      },
+      "output": ""
+    },
+    {
+      "name": "URL-safe, unpadded: \"empty\"",
+      "function": "encodeBase64Url",
+      "input": {
+        "bytes": ""
+      },
+      "output": ""
+    },
+    {
+      "name": "read URL-safe empty string",
+      "function": "decodeBase64Url",
+      "input": {
+        "text": ""
+      },
+      "output": ""
+    },
+    {
+      "name": "RFC 4648 section 10: \"f\"",
+      "function": "encodeBase64",
+      "input": {
+        "bytes": "66"
+      },
+      "output": "Zg=="
+    },
+    {
+      "name": "read \"Zg==\"",
+      "function": "decodeBase64",
+      "input": {
+        "text": "Zg=="
+      },
+      "output": "66"
+    },
+    {
+      "name": "URL-safe, unpadded: \"f\"",
+      "function": "encodeBase64Url",
+      "input": {
+        "bytes": "66"
+      },
+      "output": "Zg"
+    },
+    {
+      "name": "read URL-safe \"Zg\"",
+      "function": "decodeBase64Url",
+      "input": {
+        "text": "Zg"
+      },
+      "output": "66"
+    },
+    {
+      "name": "RFC 4648 section 10: \"fo\"",
+      "function": "encodeBase64",
+      "input": {
+        "bytes": "666f"
+      },
+      "output": "Zm8="
+    },
+    {
+      "name": "read \"Zm8=\"",
+      "function": "decodeBase64",
+      "input": {
+        "text": "Zm8="
+      },
+      "output": "666f"
+    },
+    {
+      "name": "URL-safe, unpadded: \"fo\"",
+      "function": "encodeBase64Url",
+      "input": {
+        "bytes": "666f"
+      },
+      "output": "Zm8"
+    },
+    {
+      "name": "read URL-safe \"Zm8\"",
+      "function": "decodeBase64Url",
+      "input": {
+        "text": "Zm8"
+      },
+      "output": "666f"
+    },
+    {
+      "name": "RFC 4648 section 10: \"foo\"",
+      "function": "encodeBase64",
+      "input": {
+        "bytes": "666f6f"
+      },
+      "output": "Zm9v"
+    },
+    {
+      "name": "read \"Zm9v\"",
+      "function": "decodeBase64",
+      "input": {
+        "text": "Zm9v"
+      },
+      "output": "666f6f"
+    },
+    {
+      "name": "URL-safe, unpadded: \"foo\"",
+      "function": "encodeBase64Url",
+      "input": {
+        "bytes": "666f6f"
+      },
+      "output": "Zm9v"
+    },
+    {
+      "name": "read URL-safe \"Zm9v\"",
+      "function": "decodeBase64Url",
+      "input": {
+        "text": "Zm9v"
+      },
+      "output": "666f6f"
+    },
+    {
+      "name": "RFC 4648 section 10: \"foob\"",
+      "function": "encodeBase64",
+      "input": {
+        "bytes": "666f6f62"
+      },
+      "output": "Zm9vYg=="
+    },
+    {
+      "name": "read \"Zm9vYg==\"",
+      "function": "decodeBase64",
+      "input": {
+        "text": "Zm9vYg=="
+      },
+      "output": "666f6f62"
+    },
+    {
+      "name": "URL-safe, unpadded: \"foob\"",
+      "function": "encodeBase64Url",
+      "input": {
+        "bytes": "666f6f62"
+      },
+      "output": "Zm9vYg"
+    },
+    {
+      "name": "read URL-safe \"Zm9vYg\"",
+      "function": "decodeBase64Url",
+      "input": {
+        "text": "Zm9vYg"
+      },
+      "output": "666f6f62"
+    },
+    {
+      "name": "RFC 4648 section 10: \"fooba\"",
+      "function": "encodeBase64",
+      "input": {
+        "bytes": "666f6f6261"
+      },
+      "output": "Zm9vYmE="
+    },
+    {
+      "name": "read \"Zm9vYmE=\"",
+      "function": "decodeBase64",
+      "input": {
+        "text": "Zm9vYmE="
+      },
+      "output": "666f6f6261"
+    },
+    {
+      "name": "URL-safe, unpadded: \"fooba\"",
+      "function": "encodeBase64Url",
+      "input": {
+        "bytes": "666f6f6261"
+      },
+      "output": "Zm9vYmE"
+    },
+    {
+      "name": "read URL-safe \"Zm9vYmE\"",
+      "function": "decodeBase64Url",
+      "input": {
+        "text": "Zm9vYmE"
+      },
+      "output": "666f6f6261"
+    },
+    {
+      "name": "RFC 4648 section 10: \"foobar\"",
+      "function": "encodeBase64",
+      "input": {
+        "bytes": "666f6f626172"
+      },
+      "output": "Zm9vYmFy"
+    },
+    {
+      "name": "read \"Zm9vYmFy\"",
+      "function": "decodeBase64",
+      "input": {
+        "text": "Zm9vYmFy"
+      },
+      "output": "666f6f626172"
+    },
+    {
+      "name": "URL-safe, unpadded: \"foobar\"",
+      "function": "encodeBase64Url",
+      "input": {
+        "bytes": "666f6f626172"
+      },
+      "output": "Zm9vYmFy"
+    },
+    {
+      "name": "read URL-safe \"Zm9vYmFy\"",
+      "function": "decodeBase64Url",
+      "input": {
+        "text": "Zm9vYmFy"
+      },
+      "output": "666f6f626172"
+    },
+    {
+      "name": "the two alphabets differ in + and /",
+      "function": "encodeBase64",
+      "input": {
+        "bytes": "fbffbf"
+      },
+      "output": "+/+/"
+    },
+    {
+      "name": "and in - and _",
+      "function": "encodeBase64Url",
+      "input": {
+        "bytes": "fbffbf"
+      },
+      "output": "-_-_"
+    },
+    {
+      "name": "all 256 byte values",
+      "function": "encodeBase64",
+      "input": {
+        "bytes": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+      },
+      "output": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w=="
+    },
+    {
+      "name": "read all 256 byte values",
+      "function": "decodeBase64",
+      "input": {
+        "text": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w=="
+      },
+      "output": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+    },
+    {
+      "name": "all 256 byte values, URL-safe",
+      "function": "encodeBase64Url",
+      "input": {
+        "bytes": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+      },
+      "output": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0-P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn-AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq-wsbKztLW2t7i5uru8vb6_wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t_g4eLj5OXm5-jp6uvs7e7v8PHy8_T19vf4-fr7_P3-_w"
+    },
+    {
+      "name": "read all 256 byte values, URL-safe",
+      "function": "decodeBase64Url",
+      "input": {
+        "text": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0-P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn-AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq-wsbKztLW2t7i5uru8vb6_wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t_g4eLj5OXm5-jp6uvs7e7v8PHy8_T19vf4-fr7_P3-_w"
+      },
+      "output": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+    },
+    {
+      "name": "standard: padding missing",
+      "function": "decodeBase64",
+      "input": {
+        "text": "Zg"
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "standard: one pad of two missing",
+      "function": "decodeBase64",
+      "input": {
+        "text": "Zg="
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "standard: padding where none belongs",
+      "function": "decodeBase64",
+      "input": {
+        "text": "Zm9v===="
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "standard: unused bits not zero",
+      "function": "decodeBase64",
+      "input": {
+        "text": "Zh=="
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "standard: unused bits not zero, one pad",
+      "function": "decodeBase64",
+      "input": {
+        "text": "Zm9="
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "standard: URL-safe alphabet",
+      "function": "decodeBase64",
+      "input": {
+        "text": "-_8="
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "standard: a trailing newline",
+      "function": "decodeBase64",
+      "input": {
+        "text": "Zm9v\n"
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "standard: a line break inside",
+      "function": "decodeBase64",
+      "input": {
+        "text": "Zm9v\nYmFy"
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "standard: a leading space",
+      "function": "decodeBase64",
+      "input": {
+        "text": " Zm9v"
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "standard: a character outside the alphabet",
+      "function": "decodeBase64",
+      "input": {
+        "text": "Zm9v*mFy"
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "standard: a non-ASCII character",
+      "function": "decodeBase64",
+      "input": {
+        "text": "Zm9vé"
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "standard: one character",
+      "function": "decodeBase64",
+      "input": {
+        "text": "Z"
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "standard: padding alone",
+      "function": "decodeBase64",
+      "input": {
+        "text": "===="
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "standard: not a string",
+      "function": "decodeBase64",
+      "input": {
+        "text": 7
+      },
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "URL-safe: padded",
+      "function": "decodeBase64Url",
+      "input": {
+        "text": "Zg=="
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "URL-safe: one pad",
+      "function": "decodeBase64Url",
+      "input": {
+        "text": "Zm8="
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "URL-safe: unused bits not zero",
+      "function": "decodeBase64Url",
+      "input": {
+        "text": "Zh"
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "URL-safe: standard alphabet",
+      "function": "decodeBase64Url",
+      "input": {
+        "text": "+/8"
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "URL-safe: a trailing newline",
+      "function": "decodeBase64Url",
+      "input": {
+        "text": "Zm9v\n"
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "URL-safe: one character",
+      "function": "decodeBase64Url",
+      "input": {
+        "text": "Z"
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "URL-safe: five characters",
+      "function": "decodeBase64Url",
+      "input": {
+        "text": "Zm9vY"
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "URL-safe: a non-ASCII character",
+      "function": "decodeBase64Url",
+      "input": {
+        "text": "Zm9vé"
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "URL-safe: not a string",
+      "function": "decodeBase64Url",
+      "input": {
+        "text": null
+      },
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "encode: not bytes",
+      "function": "encodeBase64",
+      "input": {
+        "bytes": {
+          "notBytes": "foo"
+        }
+      },
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "encode URL-safe: not bytes",
+      "function": "encodeBase64Url",
+      "input": {
+        "bytes": {
+          "notBytes": [
+            1,
+            2
+          ]
+        }
+      },
+      "refusal": "wrong-type"
+    }
+  ]
+}

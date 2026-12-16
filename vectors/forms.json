@@ -1,0 +1,427 @@
+{
+  "about": "The forms H is written in: 0x-prefixed hex, the lcp:sha256: string form, the legalContext object and the raw 32 bytes, each written and read.",
+  "basis": "The forms are those of LCP §2.5 (0x-prefixed hex, 66 characters, compared as decoded bytes) and LCP §8.1-8.2 (lcp:{type}:{value}, split on the first two colons; the legalContext object with type, value and legalContextUrl). Expected values were written here from those rules with Python's bytes.hex(). A reference of a type other than sha256 is not refused: the read gives null, as LCP §8.2 has a reader ignore a type it does not recognise. That the core recognises sha256 alone rests on the two packages agreeing.",
+  "format": "Each file is one JSON object: `about` says what the file covers, `basis` says where its expected values come from, `format` is this text, and `cases` is a list. Each case has a `name`, a `function` (the exported name, as the TypeScript package spells it; a constant is named as a function with no input), an `input` object holding the function's arguments by name, and exactly one of `output` (the expected result; null where the function gives no value, as for a reference of a type it does not recognise) or `refusal`. A refusal is named by one fixed word, which every language's package puts on the error it raises, as the error's `code`; the error's message explains it and is not fixed. The words: wrong-type (a value of the wrong type, or a required member absent); wrong-length (a hash that is not 32 bytes); bad-form (text or bytes not in their one written form); no-json-form (a value JSON cannot write); not-json (text that is not JSON); inexact-number (a number whose value a double does not hold exactly, or at all); byte-order-mark (a byte-order mark before JSON text); duplicate-member (an object that names a member twice). Conventions: a string argument may be given as {\"repeat\": [[text, count], ...]}, the string made of each text repeated its count of times, in order; bytes are written as lowercase hex without a prefix; where an argument is bytes, an object {\"notBytes\": X} passes X itself, unconverted, to test a refusal of a wrong type; integers wider than a JSON number can hold are written as decimal strings; a double given as {\"double\": \"<16 hex digits>\"} is the IEEE 754 binary64 value with those bits, big-endian. A runner that meets a function, a refusal word or a key it does not know fails.",
+  "cases": [
+    {
+      "name": "H as hex",
+      "function": "writeHashHex",
+      "input": {
+        "h": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+      },
+      "output": "0xaa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+    },
+    {
+      "name": "H of all zero bytes as hex",
+      "function": "writeHashHex",
+      "input": {
+        "h": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "output": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "name": "hex of 31 bytes",
+      "function": "writeHashHex",
+      "input": {
+        "h": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd"
+      },
+      "refusal": "wrong-length"
+    },
+    {
+      "name": "hex of 33 bytes",
+      "function": "writeHashHex",
+      "input": {
+        "h": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd7800"
+      },
+      "refusal": "wrong-length"
+    },
+    {
+      "name": "read lowercase hex",
+      "function": "readHashHex",
+      "input": {
+        "text": "0xaa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+      },
+      "output": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+    },
+    {
+      "name": "read uppercase hex: the bytes, not the string, are H",
+      "function": "readHashHex",
+      "input": {
+        "text": "0xAA981BEDF8088C991597222E540344C32A50AAE0964204A973F919F89371FD78"
+      },
+      "output": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+    },
+    {
+      "name": "read mixed-case hex",
+      "function": "readHashHex",
+      "input": {
+        "text": "0xaA981BeDf8088C991597222E540344c32A50aAe0964204a973f919f89371fD78"
+      },
+      "output": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+    },
+    {
+      "name": "hex without 0x",
+      "function": "readHashHex",
+      "input": {
+        "text": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "hex with 0X",
+      "function": "readHashHex",
+      "input": {
+        "text": "0Xaa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "63 hex digits",
+      "function": "readHashHex",
+      "input": {
+        "text": "0xaa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd7"
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "65 hex digits",
+      "function": "readHashHex",
+      "input": {
+        "text": "0xaa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd780"
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "a non-hex digit",
+      "function": "readHashHex",
+      "input": {
+        "text": "0xaa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd7g"
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "a trailing newline",
+      "function": "readHashHex",
+      "input": {
+        "text": "0xaa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78\n"
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "a leading space",
+      "function": "readHashHex",
+      "input": {
+        "text": " 0xaa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "the empty string",
+      "function": "readHashHex",
+      "input": {
+        "text": ""
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "not a string",
+      "function": "readHashHex",
+      "input": {
+        "text": 7
+      },
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "H as the lcp string form",
+      "function": "writeHashLcpString",
+      "input": {
+        "h": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+      },
+      "output": "lcp:sha256:0xaa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+    },
+    {
+      "name": "lcp string form of 31 bytes",
+      "function": "writeHashLcpString",
+      "input": {
+        "h": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd"
+      },
+      "refusal": "wrong-length"
+    },
+    {
+      "name": "read the lcp string form",
+      "function": "readHashLcpString",
+      "input": {
+        "text": "lcp:sha256:0xaa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+      },
+      "output": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+    },
+    {
+      "name": "read the lcp string form with uppercase hex",
+      "function": "readHashLcpString",
+      "input": {
+        "text": "lcp:sha256:0xAA981BEDF8088C991597222E540344C32A50AAE0964204A973F919F89371FD78"
+      },
+      "output": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+    },
+    {
+      "name": "namespace in uppercase",
+      "function": "readHashLcpString",
+      "input": {
+        "text": "LCP:sha256:0xaa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "no namespace",
+      "function": "readHashLcpString",
+      "input": {
+        "text": "sha256:0xaa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "only one colon",
+      "function": "readHashLcpString",
+      "input": {
+        "text": "lcp:sha256"
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "the empty string as lcp form",
+      "function": "readHashLcpString",
+      "input": {
+        "text": ""
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "lcp form not a string",
+      "function": "readHashLcpString",
+      "input": {
+        "text": 7
+      },
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "type in uppercase: ignored (LCP §8.2)",
+      "function": "readHashLcpString",
+      "input": {
+        "text": "lcp:SHA256:0xaa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+      },
+      "output": null
+    },
+    {
+      "name": "type ipfs: ignored (LCP §8.2)",
+      "function": "readHashLcpString",
+      "input": {
+        "text": "lcp:ipfs:QmYwAPJzv5CZsnA625s3Xf2nemtYgPpHdWEz79ojWnPbdG"
+      },
+      "output": null
+    },
+    {
+      "name": "type url, whose value holds colons: ignored (LCP §8.2)",
+      "function": "readHashLcpString",
+      "input": {
+        "text": "lcp:url:https://example.com/terms/v3.md"
+      },
+      "output": null
+    },
+    {
+      "name": "hex followed by a further colon and text",
+      "function": "readHashLcpString",
+      "input": {
+        "text": "lcp:sha256:0xaa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78:x"
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "value without 0x",
+      "function": "readHashLcpString",
+      "input": {
+        "text": "lcp:sha256:aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "H and its link as a legalContext object",
+      "function": "writeLegalContext",
+      "input": {
+        "h": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78",
+        "legalContextUrl": "https://example.com/atr/k7VdYqZw1uJmH6cnR0aA-g"
+      },
+      "output": {
+        "type": "sha256",
+        "value": "0xaa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78",
+        "legalContextUrl": "https://example.com/atr/k7VdYqZw1uJmH6cnR0aA-g"
+      }
+    },
+    {
+      "name": "legalContext of 31 bytes",
+      "function": "writeLegalContext",
+      "input": {
+        "h": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd",
+        "legalContextUrl": "https://example.com/atr/k7VdYqZw1uJmH6cnR0aA-g"
+      },
+      "refusal": "wrong-length"
+    },
+    {
+      "name": "legalContext link not a string",
+      "function": "writeLegalContext",
+      "input": {
+        "h": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78",
+        "legalContextUrl": null
+      },
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "read a legalContext object",
+      "function": "readLegalContext",
+      "input": {
+        "value": {
+          "type": "sha256",
+          "value": "0xaa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78",
+          "legalContextUrl": "https://example.com/atr/k7VdYqZw1uJmH6cnR0aA-g"
+        }
+      },
+      "output": {
+        "hash": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78",
+        "legalContextUrl": "https://example.com/atr/k7VdYqZw1uJmH6cnR0aA-g"
+      }
+    },
+    {
+      "name": "read a legalContext object with uppercase hex and a member it does not know",
+      "function": "readLegalContext",
+      "input": {
+        "value": {
+          "type": "sha256",
+          "value": "0xAA981BEDF8088C991597222E540344C32A50AAE0964204A973F919F89371FD78",
+          "legalContextUrl": "https://example.com/atr/k7VdYqZw1uJmH6cnR0aA-g",
+          "note": 1
+        }
+      },
+      "output": {
+        "hash": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78",
+        "legalContextUrl": "https://example.com/atr/k7VdYqZw1uJmH6cnR0aA-g"
+      }
+    },
+    {
+      "name": "legalContext of type ipfs: ignored (LCP §8.2)",
+      "function": "readLegalContext",
+      "input": {
+        "value": {
+          "type": "ipfs",
+          "value": "0xaa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78",
+          "legalContextUrl": "https://example.com/atr/k7VdYqZw1uJmH6cnR0aA-g"
+        }
+      },
+      "output": null
+    },
+    {
+      "name": "legalContext with no type",
+      "function": "readLegalContext",
+      "input": {
+        "value": {
+          "value": "0xaa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78",
+          "legalContextUrl": "https://example.com/atr/k7VdYqZw1uJmH6cnR0aA-g"
+        }
+      },
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "legalContext with no legalContextUrl",
+      "function": "readLegalContext",
+      "input": {
+        "value": {
+          "type": "sha256",
+          "value": "0xaa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+        }
+      },
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "legalContext value not a string",
+      "function": "readLegalContext",
+      "input": {
+        "value": {
+          "type": "sha256",
+          "value": 1,
+          "legalContextUrl": "https://example.com/atr/k7VdYqZw1uJmH6cnR0aA-g"
+        }
+      },
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "legalContext value not hex of 32 bytes",
+      "function": "readLegalContext",
+      "input": {
+        "value": {
+          "type": "sha256",
+          "value": "0xaa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd",
+          "legalContextUrl": "https://example.com/atr/k7VdYqZw1uJmH6cnR0aA-g"
+        }
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "legalContext that is an array",
+      "function": "readLegalContext",
+      "input": {
+        "value": [
+          "sha256",
+          "0xaa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78",
+          "https://example.com/atr/k7VdYqZw1uJmH6cnR0aA-g"
+        ]
+      },
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "legalContext that is null",
+      "function": "readLegalContext",
+      "input": {
+        "value": null
+      },
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "H as its raw bytes",
+      "function": "writeHashBytes",
+      "input": {
+        "h": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+      },
+      "output": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+    },
+    {
+      "name": "raw bytes of 31",
+      "function": "writeHashBytes",
+      "input": {
+        "h": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd"
+      },
+      "refusal": "wrong-length"
+    },
+    {
+      "name": "H from its raw bytes",
+      "function": "readHashBytes",
+      "input": {
+        "bytes": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+      },
+      "output": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+    },
+    {
+      "name": "H from 33 raw bytes",
+      "function": "readHashBytes",
+      "input": {
+        "bytes": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd7800"
+      },
+      "refusal": "wrong-length"
+    },
+    {
+      "name": "H from no bytes",
+      "function": "readHashBytes",
+      "input": {
+        "bytes": ""
+      },
+      "refusal": "wrong-length"
+    }
+  ]
+}

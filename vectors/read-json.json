@@ -1,0 +1,474 @@
+{
+  "about": "readJson: a JSON value from its text, refusing text that could be read two ways: a byte-order mark before it, a number whose value a double does not hold (a whole-number literal beyond 2^53 - 1 in magnitude, however many digits, or any number beyond the largest double), and an object that names a member twice. A byte-order mark at the start is refused first; otherwise the text is read once, left to right, and refused at the first fault met. Nesting of any depth reads or refuses the same way.",
+  "basis": "Accepted values were read here with Python's json. The bound 2^53 - 1 is the largest whole number every double holds exactly, as in RFC 7493 section 2.2. The refusals, and which of two faults is met first, rest on the two packages agreeing.",
+  "format": "Each file is one JSON object: `about` says what the file covers, `basis` says where its expected values come from, `format` is this text, and `cases` is a list. Each case has a `name`, a `function` (the exported name, as the TypeScript package spells it; a constant is named as a function with no input), an `input` object holding the function's arguments by name, and exactly one of `output` (the expected result; null where the function gives no value, as for a reference of a type it does not recognise) or `refusal`. A refusal is named by one fixed word, which every language's package puts on the error it raises, as the error's `code`; the error's message explains it and is not fixed. The words: wrong-type (a value of the wrong type, or a required member absent); wrong-length (a hash that is not 32 bytes); bad-form (text or bytes not in their one written form); no-json-form (a value JSON cannot write); not-json (text that is not JSON); inexact-number (a number whose value a double does not hold exactly, or at all); byte-order-mark (a byte-order mark before JSON text); duplicate-member (an object that names a member twice). Conventions: a string argument may be given as {\"repeat\": [[text, count], ...]}, the string made of each text repeated its count of times, in order; bytes are written as lowercase hex without a prefix; where an argument is bytes, an object {\"notBytes\": X} passes X itself, unconverted, to test a refusal of a wrong type; integers wider than a JSON number can hold are written as decimal strings; a double given as {\"double\": \"<16 hex digits>\"} is the IEEE 754 binary64 value with those bits, big-endian. A runner that meets a function, a refusal word or a key it does not know fails.",
+  "cases": [
+    {
+      "name": "an object",
+      "function": "readJson",
+      "input": {
+        "text": "{\"b\":[1,true,null],\"a\":\"x\"}"
+      },
+      "output": {
+        "a": "x",
+        "b": [
+          1,
+          true,
+          null
+        ]
+      }
+    },
+    {
+      "name": "whitespace around and inside",
+      "function": "readJson",
+      "input": {
+        "text": " \n\t{ \"a\" : [ 0.5 , -2 ] }\r\n"
+      },
+      "output": {
+        "a": [
+          0.5,
+          -2
+        ]
+      }
+    },
+    {
+      "name": "a string alone",
+      "function": "readJson",
+      "input": {
+        "text": "\"\\u00e9\""
+      },
+      "output": "é"
+    },
+    {
+      "name": "the largest whole number held exactly",
+      "function": "readJson",
+      "input": {
+        "text": "9007199254740991"
+      },
+      "output": 9007199254740991
+    },
+    {
+      "name": "the smallest whole number held exactly",
+      "function": "readJson",
+      "input": {
+        "text": "-9007199254740991"
+      },
+      "output": -9007199254740991
+    },
+    {
+      "name": "a large number with an exponent is not a whole-number literal",
+      "function": "readJson",
+      "input": {
+        "text": "[1e21]"
+      },
+      "output": [
+        1e+21
+      ]
+    },
+    {
+      "name": "the same member name in two objects",
+      "function": "readJson",
+      "input": {
+        "text": "{\"a\":{\"a\":1},\"b\":{\"a\":2}}"
+      },
+      "output": {
+        "a": {
+          "a": 1
+        },
+        "b": {
+          "a": 2
+        }
+      }
+    },
+    {
+      "name": "a member named like an escape, once",
+      "function": "readJson",
+      "input": {
+        "text": "{\"\\\\u0061\":1,\"a\":2}"
+      },
+      "output": {
+        "\\u0061": 1,
+        "a": 2
+      }
+    },
+    {
+      "name": "2^53, one past the largest held exactly",
+      "function": "readJson",
+      "input": {
+        "text": "9007199254740992"
+      },
+      "refusal": "inexact-number"
+    },
+    {
+      "name": "-2^53",
+      "function": "readJson",
+      "input": {
+        "text": "-9007199254740992"
+      },
+      "refusal": "inexact-number"
+    },
+    {
+      "name": "2^53 + 1, which a double rounds",
+      "function": "readJson",
+      "input": {
+        "text": "[9007199254740993]"
+      },
+      "refusal": "inexact-number"
+    },
+    {
+      "name": "a large whole number inside an object",
+      "function": "readJson",
+      "input": {
+        "text": "{\"maxTimeoutSeconds\":295147905179352830000}"
+      },
+      "refusal": "inexact-number"
+    },
+    {
+      "name": "a member named twice",
+      "function": "readJson",
+      "input": {
+        "text": "{\"atrHash\":\"0x11\",\"atrHash\":\"0x22\"}"
+      },
+      "refusal": "duplicate-member"
+    },
+    {
+      "name": "a member named twice, once through an escape",
+      "function": "readJson",
+      "input": {
+        "text": "{\"a\":1,\"\\u0061\":2}"
+      },
+      "refusal": "duplicate-member"
+    },
+    {
+      "name": "a member named twice in a nested object",
+      "function": "readJson",
+      "input": {
+        "text": "{\"x\":[{\"k\":1,\"k\":1}]}"
+      },
+      "refusal": "duplicate-member"
+    },
+    {
+      "name": "a large number, then the member named twice: the number is met first",
+      "function": "readJson",
+      "input": {
+        "text": "{\"a\":9007199254740993,\"a\":1}"
+      },
+      "refusal": "inexact-number"
+    },
+    {
+      "name": "a member named twice, then a large number: the name is met first",
+      "function": "readJson",
+      "input": {
+        "text": "{\"a\":1,\"a\":9007199254740993}"
+      },
+      "refusal": "duplicate-member"
+    },
+    {
+      "name": "a repeated member inside, before a large number",
+      "function": "readJson",
+      "input": {
+        "text": "[{\"a\":1,\"a\":2},9007199254740993]"
+      },
+      "refusal": "duplicate-member"
+    },
+    {
+      "name": "a large number inside, before a repeated member",
+      "function": "readJson",
+      "input": {
+        "text": "{\"a\":{\"n\":9007199254740993},\"a\":1}"
+      },
+      "refusal": "inexact-number"
+    },
+    {
+      "name": "a whole number of 5000 digits",
+      "function": "readJson",
+      "input": {
+        "text": {
+          "repeat": [
+            [
+              "9",
+              5000
+            ]
+          ]
+        }
+      },
+      "refusal": "inexact-number"
+    },
+    {
+      "name": "a negative whole number of 5000 digits",
+      "function": "readJson",
+      "input": {
+        "text": {
+          "repeat": [
+            [
+              "-",
+              1
+            ],
+            [
+              "9",
+              5000
+            ]
+          ]
+        }
+      },
+      "refusal": "inexact-number"
+    },
+    {
+      "name": "10^400 written in full",
+      "function": "readJson",
+      "input": {
+        "text": {
+          "repeat": [
+            [
+              "1",
+              1
+            ],
+            [
+              "0",
+              400
+            ]
+          ]
+        }
+      },
+      "refusal": "inexact-number"
+    },
+    {
+      "name": "10^300 written in full, a finite double but not exact",
+      "function": "readJson",
+      "input": {
+        "text": {
+          "repeat": [
+            [
+              "1",
+              1
+            ],
+            [
+              "0",
+              300
+            ]
+          ]
+        }
+      },
+      "refusal": "inexact-number"
+    },
+    {
+      "name": "5000 digits after a point are a double",
+      "function": "readJson",
+      "input": {
+        "text": {
+          "repeat": [
+            [
+              "0.",
+              1
+            ],
+            [
+              "9",
+              5000
+            ]
+          ]
+        }
+      },
+      "output": 1.0
+    },
+    {
+      "name": "1e400, beyond the largest double",
+      "function": "readJson",
+      "input": {
+        "text": "1e400"
+      },
+      "refusal": "inexact-number"
+    },
+    {
+      "name": "-1e400",
+      "function": "readJson",
+      "input": {
+        "text": "[-1e400]"
+      },
+      "refusal": "inexact-number"
+    },
+    {
+      "name": "a number that rounds past the largest double",
+      "function": "readJson",
+      "input": {
+        "text": "1.7976931348623159e308"
+      },
+      "refusal": "inexact-number"
+    },
+    {
+      "name": "the largest double",
+      "function": "readJson",
+      "input": {
+        "text": "1.7976931348623157e308"
+      },
+      "output": 1.7976931348623157e+308
+    },
+    {
+      "name": "1e-400 is read as 0",
+      "function": "readJson",
+      "input": {
+        "text": "[1e-400]"
+      },
+      "output": [
+        0.0
+      ]
+    },
+    {
+      "name": "nesting 3000 deep, holding a large number",
+      "function": "readJson",
+      "input": {
+        "text": {
+          "repeat": [
+            [
+              "[",
+              3000
+            ],
+            [
+              "9007199254740993",
+              1
+            ],
+            [
+              "]",
+              3000
+            ]
+          ]
+        }
+      },
+      "refusal": "inexact-number"
+    },
+    {
+      "name": "nesting 10000 deep, holding a large number",
+      "function": "readJson",
+      "input": {
+        "text": {
+          "repeat": [
+            [
+              "[",
+              10000
+            ],
+            [
+              "9007199254740993",
+              1
+            ],
+            [
+              "]",
+              10000
+            ]
+          ]
+        }
+      },
+      "refusal": "inexact-number"
+    },
+    {
+      "name": "nesting 10000 deep, one bracket short",
+      "function": "readJson",
+      "input": {
+        "text": {
+          "repeat": [
+            [
+              "[",
+              10000
+            ],
+            [
+              "]",
+              9999
+            ]
+          ]
+        }
+      },
+      "refusal": "not-json"
+    },
+    {
+      "name": "objects nested 10000 deep, then a trailing comma",
+      "function": "readJson",
+      "input": {
+        "text": {
+          "repeat": [
+            [
+              "{\"a\":",
+              10000
+            ],
+            [
+              "1",
+              1
+            ],
+            [
+              "}",
+              10000
+            ],
+            [
+              ",",
+              1
+            ]
+          ]
+        }
+      },
+      "refusal": "not-json"
+    },
+    {
+      "name": "a byte-order mark before the text",
+      "function": "readJson",
+      "input": {
+        "text": "﻿{}"
+      },
+      "refusal": "byte-order-mark"
+    },
+    {
+      "name": "text that is not JSON",
+      "function": "readJson",
+      "input": {
+        "text": "{a:1}"
+      },
+      "refusal": "not-json"
+    },
+    {
+      "name": "truncated text, a large number met before its end",
+      "function": "readJson",
+      "input": {
+        "text": "{\"a\":9007199254740993"
+      },
+      "refusal": "inexact-number"
+    },
+    {
+      "name": "truncated text",
+      "function": "readJson",
+      "input": {
+        "text": "{\"a\":1"
+      },
+      "refusal": "not-json"
+    },
+    {
+      "name": "NaN",
+      "function": "readJson",
+      "input": {
+        "text": "[NaN]"
+      },
+      "refusal": "not-json"
+    },
+    {
+      "name": "a trailing comma",
+      "function": "readJson",
+      "input": {
+        "text": "[1,]"
+      },
+      "refusal": "not-json"
+    },
+    {
+      "name": "the empty string",
+      "function": "readJson",
+      "input": {
+        "text": ""
+      },
+      "refusal": "not-json"
+    },
+    {
+      "name": "not a string",
+      "function": "readJson",
+      "input": {
+        "text": {
+          "a": 1
+        }
+      },
+      "refusal": "wrong-type"
+    }
+  ]
+}

@@ -1,0 +1,162 @@
+{
+  "about": "hashAtr: H, the SHA-256 digest of exactly the given ATR bytes; hashesEqual: whether two H are the same 32 bytes.",
+  "basis": "The three FIPS 180-2 digests are published values. Every other digest was computed here with Python's hashlib, independent of both packages.",
+  "format": "Each file is one JSON object: `about` says what the file covers, `basis` says where its expected values come from, `format` is this text, and `cases` is a list. Each case has a `name`, a `function` (the exported name, as the TypeScript package spells it; a constant is named as a function with no input), an `input` object holding the function's arguments by name, and exactly one of `output` (the expected result; null where the function gives no value, as for a reference of a type it does not recognise) or `refusal`. A refusal is named by one fixed word, which every language's package puts on the error it raises, as the error's `code`; the error's message explains it and is not fixed. The words: wrong-type (a value of the wrong type, or a required member absent); wrong-length (a hash that is not 32 bytes); bad-form (text or bytes not in their one written form); no-json-form (a value JSON cannot write); not-json (text that is not JSON); inexact-number (a number whose value a double does not hold exactly, or at all); byte-order-mark (a byte-order mark before JSON text); duplicate-member (an object that names a member twice). Conventions: a string argument may be given as {\"repeat\": [[text, count], ...]}, the string made of each text repeated its count of times, in order; bytes are written as lowercase hex without a prefix; where an argument is bytes, an object {\"notBytes\": X} passes X itself, unconverted, to test a refusal of a wrong type; integers wider than a JSON number can hold are written as decimal strings; a double given as {\"double\": \"<16 hex digits>\"} is the IEEE 754 binary64 value with those bits, big-endian. A runner that meets a function, a refusal word or a key it does not know fails.",
+  "cases": [
+    {
+      "name": "SHA-256 of no bytes (FIPS 180-2 / well-known)",
+      "function": "hashAtr",
+      "input": {
+        "atr": ""
+      },
+      "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "SHA-256 of \"abc\" (FIPS 180-2 example)",
+      "function": "hashAtr",
+      "input": {
+        "atr": "616263"
+      },
+      "output": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    },
+    {
+      "name": "SHA-256 of the 448-bit FIPS 180-2 example",
+      "function": "hashAtr",
+      "input": {
+        "atr": "6162636462636465636465666465666765666768666768696768696a68696a6b696a6b6c6a6b6c6d6b6c6d6e6c6d6e6f6d6e6f706e6f7071"
+      },
+      "output": "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
+    },
+    {
+      "name": "H of the bytes the protocol's examples hash",
+      "function": "hashAtr",
+      "input": {
+        "atr": "48656c6c6f20576f726c6421"
+      },
+      "output": "7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069"
+    },
+    {
+      "name": "H of an assembled ATR",
+      "function": "hashAtr",
+      "input": {
+        "atr": "6174723a20310a69643a2033663263316139652d376234642d346532312d396338612d3564366630653162326133340a6973737565643a20323032362d31322d31345430393a33303a30305a0a0a23205465726d730a0a5468652073656c6c65722064656c6976657273206f6e65207265706f727420746f207468652062757965722e0a"
+      },
+      "output": "e129530e87b4fbda3ef4539199a3299210c42d3f92ab031ebb0ecd8b553c9e3d"
+    },
+    {
+      "name": "H of 55 bytes, at a SHA-256 padding edge",
+      "function": "hashAtr",
+      "input": {
+        "atr": "61616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161"
+      },
+      "output": "9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318"
+    },
+    {
+      "name": "H of 56 bytes, at a SHA-256 padding edge",
+      "function": "hashAtr",
+      "input": {
+        "atr": "6161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161"
+      },
+      "output": "b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a"
+    },
+    {
+      "name": "H of 63 bytes, at a SHA-256 padding edge",
+      "function": "hashAtr",
+      "input": {
+        "atr": "616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161"
+      },
+      "output": "7d3e74a05d7db15bce4ad9ec0658ea98e3f06eeecf16b4c6fff2da457ddc2f34"
+    },
+    {
+      "name": "H of 64 bytes, at a SHA-256 padding edge",
+      "function": "hashAtr",
+      "input": {
+        "atr": "61616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161"
+      },
+      "output": "ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb"
+    },
+    {
+      "name": "H of 65 bytes, at a SHA-256 padding edge",
+      "function": "hashAtr",
+      "input": {
+        "atr": "6161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161"
+      },
+      "output": "635361c48bb9eab14198e76ea8ab7f1a41685d6ad62aa9146d301d4f17eb0ae0"
+    },
+    {
+      "name": "H of a value that is not bytes",
+      "function": "hashAtr",
+      "input": {
+        "atr": {
+          "notBytes": "abc"
+        }
+      },
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "the same H",
+      "function": "hashesEqual",
+      "input": {
+        "a": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78",
+        "b": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+      },
+      "output": true
+    },
+    {
+      "name": "H differing in the last byte",
+      "function": "hashesEqual",
+      "input": {
+        "a": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78",
+        "b": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd79"
+      },
+      "output": false
+    },
+    {
+      "name": "H differing in the first byte",
+      "function": "hashesEqual",
+      "input": {
+        "a": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78",
+        "b": "2a981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+      },
+      "output": false
+    },
+    {
+      "name": "first value of 31 bytes",
+      "function": "hashesEqual",
+      "input": {
+        "a": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd",
+        "b": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+      },
+      "refusal": "wrong-length"
+    },
+    {
+      "name": "second value of 33 bytes",
+      "function": "hashesEqual",
+      "input": {
+        "a": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78",
+        "b": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd7800"
+      },
+      "refusal": "wrong-length"
+    },
+    {
+      "name": "a value that is a prefix of the other",
+      "function": "hashesEqual",
+      "input": {
+        "a": "",
+        "b": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+      },
+      "refusal": "wrong-length"
+    },
+    {
+      "name": "a value that is not bytes",
+      "function": "hashesEqual",
+      "input": {
+        "a": {
+          "notBytes": "0xaa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+        },
+        "b": "aa981bedf8088c991597222e540344c32a50aae0964204a973f919f89371fd78"
+      },
+      "refusal": "wrong-type"
+    }
+  ]
+}

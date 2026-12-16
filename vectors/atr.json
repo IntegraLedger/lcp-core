@@ -1,0 +1,309 @@
+{
+  "about": "assembleAtr: an ATR's exact bytes from its id, its issued time and the parties' content.",
+  "basis": "The layout (the UTF-8 header \"atr: 1\\nid: <id>\\nissued: <issued>\\n\\n\" followed by the content unchanged) is this package's definition of an ATR's fixed fields; the protocol text does not fix a layout. Each expected byte string was assembled here by separate code from that layout. The calendar refusals follow the Gregorian calendar, with no leap second.",
+  "format": "Each file is one JSON object: `about` says what the file covers, `basis` says where its expected values come from, `format` is this text, and `cases` is a list. Each case has a `name`, a `function` (the exported name, as the TypeScript package spells it; a constant is named as a function with no input), an `input` object holding the function's arguments by name, and exactly one of `output` (the expected result; null where the function gives no value, as for a reference of a type it does not recognise) or `refusal`. A refusal is named by one fixed word, which every language's package puts on the error it raises, as the error's `code`; the error's message explains it and is not fixed. The words: wrong-type (a value of the wrong type, or a required member absent); wrong-length (a hash that is not 32 bytes); bad-form (text or bytes not in their one written form); no-json-form (a value JSON cannot write); not-json (text that is not JSON); inexact-number (a number whose value a double does not hold exactly, or at all); byte-order-mark (a byte-order mark before JSON text); duplicate-member (an object that names a member twice). Conventions: a string argument may be given as {\"repeat\": [[text, count], ...]}, the string made of each text repeated its count of times, in order; bytes are written as lowercase hex without a prefix; where an argument is bytes, an object {\"notBytes\": X} passes X itself, unconverted, to test a refusal of a wrong type; integers wider than a JSON number can hold are written as decimal strings; a double given as {\"double\": \"<16 hex digits>\"} is the IEEE 754 binary64 value with those bits, big-endian. A runner that meets a function, a refusal word or a key it does not know fails.",
+  "cases": [
+    {
+      "name": "empty content",
+      "function": "assembleAtr",
+      "input": {
+        "id": "3f2c1a9e-7b4d-4e21-9c8a-5d6f0e1b2a34",
+        "issued": "2026-12-14T09:30:00Z",
+        "content": ""
+      },
+      "output": "6174723a20310a69643a2033663263316139652d376234642d346532312d396338612d3564366630653162326133340a6973737565643a20323032362d31322d31345430393a33303a30305a0a0a"
+    },
+    {
+      "name": "markdown content",
+      "function": "assembleAtr",
+      "input": {
+        "id": "3f2c1a9e-7b4d-4e21-9c8a-5d6f0e1b2a34",
+        "issued": "2026-12-14T09:30:00Z",
+        "content": "23205465726d730a0a5468652073656c6c65722064656c6976657273206f6e65207265706f727420746f207468652062757965722e0a"
+      },
+      "output": "6174723a20310a69643a2033663263316139652d376234642d346532312d396338612d3564366630653162326133340a6973737565643a20323032362d31322d31345430393a33303a30305a0a0a23205465726d730a0a5468652073656c6c65722064656c6976657273206f6e65207265706f727420746f207468652062757965722e0a"
+    },
+    {
+      "name": "content bytes carried unchanged, not UTF-8 and with CR, LF and NUL",
+      "function": "assembleAtr",
+      "input": {
+        "id": "3f2c1a9e-7b4d-4e21-9c8a-5d6f0e1b2a34",
+        "issued": "2026-12-14T09:30:00Z",
+        "content": "00ffc3280a0d80"
+      },
+      "output": "6174723a20310a69643a2033663263316139652d376234642d346532312d396338612d3564366630653162326133340a6973737565643a20323032362d31322d31345430393a33303a30305a0a0a00ffc3280a0d80"
+    },
+    {
+      "name": "nil UUID",
+      "function": "assembleAtr",
+      "input": {
+        "id": "00000000-0000-0000-0000-000000000000",
+        "issued": "2026-12-14T09:30:00Z",
+        "content": "00"
+      },
+      "output": "6174723a20310a69643a2030303030303030302d303030302d303030302d303030302d3030303030303030303030300a6973737565643a20323032362d31322d31345430393a33303a30305a0a0a00"
+    },
+    {
+      "name": "leap day of a year divisible by 4",
+      "function": "assembleAtr",
+      "input": {
+        "id": "3f2c1a9e-7b4d-4e21-9c8a-5d6f0e1b2a34",
+        "issued": "2024-02-29T00:00:00Z",
+        "content": ""
+      },
+      "output": "6174723a20310a69643a2033663263316139652d376234642d346532312d396338612d3564366630653162326133340a6973737565643a20323032342d30322d32395430303a30303a30305a0a0a"
+    },
+    {
+      "name": "leap day of a year divisible by 400",
+      "function": "assembleAtr",
+      "input": {
+        "id": "3f2c1a9e-7b4d-4e21-9c8a-5d6f0e1b2a34",
+        "issued": "2000-02-29T23:59:59Z",
+        "content": ""
+      },
+      "output": "6174723a20310a69643a2033663263316139652d376234642d346532312d396338612d3564366630653162326133340a6973737565643a20323030302d30322d32395432333a35393a35395a0a0a"
+    },
+    {
+      "name": "last second of a year",
+      "function": "assembleAtr",
+      "input": {
+        "id": "3f2c1a9e-7b4d-4e21-9c8a-5d6f0e1b2a34",
+        "issued": "2026-12-31T23:59:59Z",
+        "content": ""
+      },
+      "output": "6174723a20310a69643a2033663263316139652d376234642d346532312d396338612d3564366630653162326133340a6973737565643a20323032362d31322d33315432333a35393a35395a0a0a"
+    },
+    {
+      "name": "id in uppercase",
+      "function": "assembleAtr",
+      "input": {
+        "id": "3F2C1A9E-7B4D-4E21-9C8A-5D6F0E1B2A34",
+        "issued": "2026-12-14T09:30:00Z",
+        "content": ""
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "id without hyphens",
+      "function": "assembleAtr",
+      "input": {
+        "id": "3f2c1a9e7b4d4e219c8a5d6f0e1b2a34",
+        "issued": "2026-12-14T09:30:00Z",
+        "content": ""
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "id in braces",
+      "function": "assembleAtr",
+      "input": {
+        "id": "{3f2c1a9e-7b4d-4e21-9c8a-5d6f0e1b2a34}",
+        "issued": "2026-12-14T09:30:00Z",
+        "content": ""
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "id with a trailing newline",
+      "function": "assembleAtr",
+      "input": {
+        "id": "3f2c1a9e-7b4d-4e21-9c8a-5d6f0e1b2a34\n",
+        "issued": "2026-12-14T09:30:00Z",
+        "content": ""
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "id empty",
+      "function": "assembleAtr",
+      "input": {
+        "id": "",
+        "issued": "2026-12-14T09:30:00Z",
+        "content": ""
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "id not a string",
+      "function": "assembleAtr",
+      "input": {
+        "id": 7,
+        "issued": "2026-12-14T09:30:00Z",
+        "content": ""
+      },
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "issued with fractional seconds",
+      "function": "assembleAtr",
+      "input": {
+        "id": "3f2c1a9e-7b4d-4e21-9c8a-5d6f0e1b2a34",
+        "issued": "2026-12-14T09:30:00.000Z",
+        "content": ""
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "issued with an offset in place of Z",
+      "function": "assembleAtr",
+      "input": {
+        "id": "3f2c1a9e-7b4d-4e21-9c8a-5d6f0e1b2a34",
+        "issued": "2026-12-14T09:30:00+00:00",
+        "content": ""
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "issued with a lowercase z",
+      "function": "assembleAtr",
+      "input": {
+        "id": "3f2c1a9e-7b4d-4e21-9c8a-5d6f0e1b2a34",
+        "issued": "2026-12-14T09:30:00z",
+        "content": ""
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "issued with a space for T",
+      "function": "assembleAtr",
+      "input": {
+        "id": "3f2c1a9e-7b4d-4e21-9c8a-5d6f0e1b2a34",
+        "issued": "2026-12-14 09:30:00Z",
+        "content": ""
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "issued with a trailing newline",
+      "function": "assembleAtr",
+      "input": {
+        "id": "3f2c1a9e-7b4d-4e21-9c8a-5d6f0e1b2a34",
+        "issued": "2026-12-14T09:30:00Z\n",
+        "content": ""
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "issued with non-ASCII digits",
+      "function": "assembleAtr",
+      "input": {
+        "id": "3f2c1a9e-7b4d-4e21-9c8a-5d6f0e1b2a34",
+        "issued": "２026-12-14T09:30:00Z",
+        "content": ""
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "issued not a string",
+      "function": "assembleAtr",
+      "input": {
+        "id": "3f2c1a9e-7b4d-4e21-9c8a-5d6f0e1b2a34",
+        "issued": 1765704600,
+        "content": ""
+      },
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "leap day of a common year",
+      "function": "assembleAtr",
+      "input": {
+        "id": "3f2c1a9e-7b4d-4e21-9c8a-5d6f0e1b2a34",
+        "issued": "2023-02-29T00:00:00Z",
+        "content": ""
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "leap day of a year divisible by 100 and not 400",
+      "function": "assembleAtr",
+      "input": {
+        "id": "3f2c1a9e-7b4d-4e21-9c8a-5d6f0e1b2a34",
+        "issued": "1900-02-29T00:00:00Z",
+        "content": ""
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "31st of a 30-day month",
+      "function": "assembleAtr",
+      "input": {
+        "id": "3f2c1a9e-7b4d-4e21-9c8a-5d6f0e1b2a34",
+        "issued": "2026-04-31T00:00:00Z",
+        "content": ""
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "month 13",
+      "function": "assembleAtr",
+      "input": {
+        "id": "3f2c1a9e-7b4d-4e21-9c8a-5d6f0e1b2a34",
+        "issued": "2026-13-01T00:00:00Z",
+        "content": ""
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "month 00",
+      "function": "assembleAtr",
+      "input": {
+        "id": "3f2c1a9e-7b4d-4e21-9c8a-5d6f0e1b2a34",
+        "issued": "2026-00-01T00:00:00Z",
+        "content": ""
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "day 00",
+      "function": "assembleAtr",
+      "input": {
+        "id": "3f2c1a9e-7b4d-4e21-9c8a-5d6f0e1b2a34",
+        "issued": "2026-01-00T00:00:00Z",
+        "content": ""
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "hour 24",
+      "function": "assembleAtr",
+      "input": {
+        "id": "3f2c1a9e-7b4d-4e21-9c8a-5d6f0e1b2a34",
+        "issued": "2026-12-14T24:00:00Z",
+        "content": ""
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "minute 60",
+      "function": "assembleAtr",
+      "input": {
+        "id": "3f2c1a9e-7b4d-4e21-9c8a-5d6f0e1b2a34",
+        "issued": "2026-12-14T09:60:00Z",
+        "content": ""
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "leap second",
+      "function": "assembleAtr",
+      "input": {
+        "id": "3f2c1a9e-7b4d-4e21-9c8a-5d6f0e1b2a34",
+        "issued": "2016-12-31T23:59:60Z",
+        "content": ""
+      },
+      "refusal": "bad-form"
+    },
+    {
+      "name": "content not bytes",
+      "function": "assembleAtr",
+      "input": {
+        "id": "3f2c1a9e-7b4d-4e21-9c8a-5d6f0e1b2a34",
+        "issued": "2026-12-14T09:30:00Z",
+        "content": {
+          "notBytes": "terms"
+        }
+      },
+      "refusal": "wrong-type"
+    }
+  ]
+}
