@@ -1,9 +1,9 @@
 # integraledger-lcp-core
 
-The pure core of the [Legal Context
-Protocol](https://github.com/legal-context-protocol/legal-context-protocol/blob/main/spec/legal-context-protocol-v1.md) (LCP) in Python: assemble an **Agentic Transaction Record (ATR)**, hash
-it to **H**, compare hashes, write and read the forms H is written in, canonical JSON, base64, one exact JSON reader,
-and the seller's discovery document.
+The pure core of the
+[Legal Context Protocol](https://github.com/legal-context-protocol/legal-context-protocol/blob/main/spec/legal-context-protocol-v1.md)
+(LCP) in Python: assemble an **Agentic Transaction Record (ATR)**, hash it to **H**, compare hashes, write and read the
+forms H is written in, canonical JSON, base64, one exact JSON reader, and the seller's discovery document.
 
 Every function is deterministic and needs no network, clock, timer, environment, file or randomness. The package has
 no dependencies outside the standard library. It needs Python 3.12 or later. It is imported as

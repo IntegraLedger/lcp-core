@@ -5,6 +5,16 @@ are released together under the same version. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). While the version is 0.x, a minor release may remove or
 rename exports and change a function's arguments or answers; a patch release does not.
 
+## [Unreleased]
+
+No function has changed.
+
+### Changed
+
+- The pages say that each ATR's `id` is made at random: H is public, and with an `id` that can be guessed, whoever
+  guesses the content can confirm it by H.
+- The pages lead to the protocol's own text.
+
 ## [0.1.0] - 2026-12-16
 
 The first public release. The npm package's entry point answers both `import` and `require()`. The Python package
