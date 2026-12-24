@@ -79,22 +79,22 @@ True
 - `canonical_json(value)` and `canonical_json_digest(value)`: the RFC 8785 text of a JSON value, and the SHA-256
   digest of its UTF-8 bytes.
 - `read_json(text)`: a JSON value from its text, refusing a text that could be read two ways: a byte-order mark before
-  it, a whole number written beyond 2^53 - 1, a number beyond the largest double, or an object that names a member
-  twice. Any other number is read as the nearest double.
+  it, a whole number written in digits alone and beyond 2^53 - 1, a number beyond the largest double, or an object that
+  names a member twice. Any other number is read as the nearest double.
 - `encode_base64(data)`, `decode_base64(text)`: standard base64 with padding. `encode_base64url(data)`,
   `decode_base64url(text)`: URL-safe base64 without padding. Any other spelling of the same bytes is refused.
 - `build_discovery_document(document)` and `read_discovery_document(text)`: the seller's discovery document (LCP §2)
   as canonical JSON text, with `atrHash` held as H's 32 bytes and written as lowercase hex. A member it does not know
-  is left out, both when it is built and when it is read. Links are taken as they are: that they are `https`, as the
-  protocol asks (LCP §2.4), is for you to see to.
+  is left out, both when it is built and when it is read. Links are taken as they are: that `terms` is `https`, as the
+  protocol asks (LCP §2.4), is for you to see to, and so it is of a `legalContextUrl` (§8.1).
 
 The typed dictionaries `LegalContext`, `DiscoveryDocument`, `DisputeResolution` and `Contact` are exported too.
 
 ## Refusals
 
-A refused input raises a `Refusal`, a `ValueError` whose `code` is one fixed word, of `RefusalCode`: `wrong-type`,
-`wrong-length`, `bad-form`, `no-json-form`, `not-json`, `inexact-number`, `byte-order-mark` or `duplicate-member`. Act
-on the `code`; the message explains it and is not fixed.
+A refused input raises a `Refusal`, a `ValueError` whose `code` is one fixed word. This package's are those of the type
+`RefusalCode`: `wrong-type`, `wrong-length`, `bad-form`, `no-json-form`, `not-json`, `inexact-number`,
+`byte-order-mark` and `duplicate-member`. Act on the `code`; the message explains it and is not fixed.
 
 ## The vectors
 

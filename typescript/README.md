@@ -80,14 +80,14 @@ true
 - `canonicalJson(value)` and `canonicalJsonDigest(value)`: the RFC 8785 text of a JSON value, and the SHA-256 digest
   of its UTF-8 bytes.
 - `readJson(text)`: a JSON value from its text, refusing a text that could be read two ways: a byte-order mark before
-  it, a whole number written beyond 2^53 - 1, a number beyond the largest double, or an object that names a member
-  twice. Any other number is read as the nearest double.
+  it, a whole number written in digits alone and beyond 2^53 - 1, a number beyond the largest double, or an object that
+  names a member twice. Any other number is read as the nearest double.
 - `encodeBase64(bytes)`, `decodeBase64(text)`: standard base64 with padding. `encodeBase64Url(bytes)`,
   `decodeBase64Url(text)`: URL-safe base64 without padding. Any other spelling of the same bytes is refused.
 - `buildDiscoveryDocument(document)` and `readDiscoveryDocument(text)`: the seller's discovery document (LCP §2) as
   canonical JSON text, with `atrHash` held as H's 32 bytes and written as lowercase hex. A member it does not know is
-  left out, both when it is built and when it is read. Links are taken as they are: that they are `https`, as the
-  protocol asks (LCP §2.4), is for you to see to.
+  left out, both when it is built and when it is read. Links are taken as they are: that `terms` is `https`, as the
+  protocol asks (LCP §2.4), is for you to see to, and so it is of a `legalContextUrl` (§8.1).
 
 The types `AtrParts`, `LegalContext`, `DiscoveryDocument`, `DisputeResolution`, `Contact` and `RefusalCode` are
 exported too.

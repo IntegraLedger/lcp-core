@@ -40,8 +40,8 @@ is imported as `integraledger_lcp_core`.
   32 bytes, each with its reader. A reference of a type other than `sha256` is ignored (LCP §8.2).
 - `canonicalJson` / `canonical_json` (RFC 8785) and `canonicalJsonDigest` / `canonical_json_digest`.
 - `readJson` / `read_json`: one JSON reader, the same in both languages, which refuses a text that could be read two
-  ways: a byte-order mark, a whole number written beyond 2^53 - 1, a number beyond the largest double, or a member
-  named twice.
+  ways: a byte-order mark, a whole number written in digits alone and beyond 2^53 - 1, a number beyond the largest
+  double, or a member named twice.
 - Base64 in its standard and URL-safe forms, each read in one canonical spelling only.
 - `buildDiscoveryDocument` / `build_discovery_document` and `readDiscoveryDocument` / `read_discovery_document`: the
   seller's discovery document (LCP §2).

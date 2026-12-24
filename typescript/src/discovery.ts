@@ -96,11 +96,11 @@ export function buildDiscoveryDocument(document: DiscoveryDocument): string {
  * The discovery document from its JSON text. Members it does not know are ignored. Text that could be read two ways is
  * refused, as `readJson` refuses it.
  */
-export function readDiscoveryDocument(text: string): DiscoveryDocument {
+export function readDiscoveryDocument(text: string): DiscoveryDocument & { atrHash?: Uint8Array<ArrayBuffer> } {
   const json = known(requireObject(readJson(requireString(text, "the discovery document")), "the discovery document"));
   const document = { ...json } as JsonObject;
   if (json["atrHash"] !== undefined) {
     document["atrHash"] = readHashHex(json["atrHash"] as string);
   }
-  return document as unknown as DiscoveryDocument;
+  return document as unknown as ReturnType<typeof readDiscoveryDocument>;
 }
