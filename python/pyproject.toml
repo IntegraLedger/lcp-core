@@ -1,6 +1,6 @@
 [project]
 name = "integraledger-lcp-core"
-version = "0.1.0"
+version = "0.2.0"
 description = "The pure core of the Legal Context Protocol (LCP): assemble an Agentic Transaction Record (ATR), hash it to H, compare hashes, write and read H's forms, canonical JSON, base64, one exact JSON reader, and the seller's discovery document."
 readme = "README.md"
 license = "Apache-2.0"

@@ -5,7 +5,7 @@ are released together under the same version. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). While the version is 0.x, a minor release may remove or
 rename exports and change a function's arguments or answers; a patch release does not.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-24
 
 ### Fixed
 
