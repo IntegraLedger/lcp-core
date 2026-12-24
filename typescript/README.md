@@ -1,6 +1,7 @@
 # @integraledger/lcp-core
 
-The pure core of the **Legal Context Protocol (LCP)** in TypeScript: assemble an **Agentic Transaction Record (ATR)**,
+The pure core of the [Legal Context
+Protocol](https://github.com/legal-context-protocol/legal-context-protocol/blob/main/spec/legal-context-protocol-v1.md) (LCP) in TypeScript: assemble an **Agentic Transaction Record (ATR)**,
 hash it to **H**, compare hashes, write and read the forms H is written in, canonical JSON, base64, one exact JSON
 reader, and the seller's discovery document.
 

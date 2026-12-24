@@ -1,6 +1,7 @@
 # lcp-core
 
-LCP-Core: the pure core of the **Legal Context Protocol (LCP)**, in TypeScript and Python, with its vectors.
+LCP-Core: the pure core of the [Legal Context
+Protocol](https://github.com/legal-context-protocol/legal-context-protocol/blob/main/spec/legal-context-protocol-v1.md) (LCP), in TypeScript and Python, with its vectors.
 
 Under LCP, the proof of an agreement is **H**, the SHA-256 digest of the exact bytes of an **Agentic Transaction
 Record (ATR)**. These packages hold the functions about the ATR and H that every implementation needs to get exactly
