@@ -4,7 +4,7 @@ const UUID_FORM = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 const ISSUED_FORM = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$/;
 
 export interface AtrParts {
-  /** A UUID in its canonical lowercase 8-4-4-4-12 form. */
+  /** A UUID in its canonical lowercase 8-4-4-4-12 form, made at random. */
   id: string;
   /** A UTC date-time of the form YYYY-MM-DDTHH:MM:SSZ. */
   issued: string;

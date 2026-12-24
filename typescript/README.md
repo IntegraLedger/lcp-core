@@ -61,7 +61,9 @@ true
 ## The functions
 
 - `assembleAtr({ id, issued, content })`: the ATR's bytes. `id` is a UUID in its lowercase 8-4-4-4-12 form, `issued`
-  a UTC time to the second, `YYYY-MM-DDTHH:MM:SSZ`, and `content` the parties' content as bytes.
+  a UTC time to the second, `YYYY-MM-DDTHH:MM:SSZ`, and `content` the parties' content as bytes. Make each `id` at
+  random, as `crypto.randomUUID()` does: H is public, and with an `id` that can be guessed, whoever guesses the content
+  can confirm it by H.
 - `hashAtr(atr)`: H, the SHA-256 digest of exactly the given bytes. `hashesEqual(a, b)`: whether two hashes are the
   same H, byte for byte.
 - `writeHashHex(h)` and `readHashHex(text)`: H as 0x-prefixed hex, 66 characters, written in lowercase and read in
