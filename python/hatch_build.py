@@ -8,7 +8,7 @@ from pathlib import Path
 from hatchling.builders.hooks.plugin.interface import BuildHookInterface
 
 # Each category: the qualified names that do it. A name covers every name beneath it.
-FORBIDDEN = {
+CATEGORIES = {
     "a network call": (
         "socket", "ssl", "socketserver", "asyncio", "urllib.request", "urllib.robotparser", "http.client",
         "http.server", "ftplib", "smtplib", "poplib", "imaplib", "xmlrpc.client", "xmlrpc.server",
@@ -22,9 +22,6 @@ FORBIDDEN = {
     "a read of the environment": (
         "os.environ", "os.environb", "os.getenv", "os.getenvb", "os.putenv", "os.unsetenv", "sys.argv", "sys.orig_argv",
     ),
-}
-
-IMPURE = {
     "a file read or write": (
         "builtins.open", "io.open", "io.FileIO", "os.open", "os.fdopen", "os.listdir", "os.scandir", "os.walk",
         "os.stat", "os.remove", "os.unlink", "os.rename", "os.replace", "os.mkdir", "os.makedirs", "os.rmdir",
@@ -32,8 +29,6 @@ IMPURE = {
     ),
     "randomness": ("random", "secrets", "os.urandom", "os.getrandom", "uuid.uuid4"),
 }
-
-CATEGORIES = FORBIDDEN | IMPURE
 
 
 def crossings(package: Path) -> list[str]:

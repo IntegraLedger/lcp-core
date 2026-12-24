@@ -16,7 +16,7 @@ def require_hash(h: bytes) -> None:
 def sha256(data: bytes) -> bytes:
     """The SHA-256 digest of the given bytes."""
     if not isinstance(data, bytes):
-        raise refused("wrong-type", "SHA-256 is taken over bytes", TypeError)
+        raise refused("wrong-type", "SHA-256 is taken over bytes")
     return hashlib.sha256(data).digest()
 
 

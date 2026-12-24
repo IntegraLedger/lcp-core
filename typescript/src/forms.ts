@@ -19,7 +19,7 @@ export function writeHashHex(h: Uint8Array): string {
 }
 
 /** H from 0x-prefixed hex of 64 digits, in any case. */
-export function readHashHex(text: string): Uint8Array {
+export function readHashHex(text: string): Uint8Array<ArrayBuffer> {
   if (typeof text !== "string") {
     throw refused("wrong-type", "a hash in hex form is a string");
   }
@@ -38,7 +38,7 @@ export function writeHashLcpString(h: Uint8Array): string {
  * H from the string form `lcp:sha256:0x…`. A reference of any other type is ignored (LCP §8.2): the result is null,
  * because no H is read from it.
  */
-export function readHashLcpString(text: string): Uint8Array | null {
+export function readHashLcpString(text: string): Uint8Array<ArrayBuffer> | null {
   if (typeof text !== "string") {
     throw refused("wrong-type", "an lcp string form is a string");
   }
@@ -65,7 +65,7 @@ export function writeLegalContext(h: Uint8Array, legalContextUrl: string): Legal
  * H and the link to its ATR from a structured `legalContext` object. Other members are ignored. A reference of a type
  * other than sha256 is ignored (LCP §8.2): the result is null, because no H is read from it.
  */
-export function readLegalContext(value: unknown): { hash: Uint8Array; legalContextUrl: string } | null {
+export function readLegalContext(value: unknown): { hash: Uint8Array<ArrayBuffer>; legalContextUrl: string } | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw refused("wrong-type", "a legalContext is an object");
   }
@@ -86,13 +86,13 @@ export function readLegalContext(value: unknown): { hash: Uint8Array; legalConte
 }
 
 /** H as its raw 32 bytes. */
-export function writeHashBytes(h: Uint8Array): Uint8Array {
+export function writeHashBytes(h: Uint8Array): Uint8Array<ArrayBuffer> {
   requireHash(h);
   return new Uint8Array(h);
 }
 
 /** H from its raw 32 bytes. */
-export function readHashBytes(bytes: Uint8Array): Uint8Array {
+export function readHashBytes(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
   requireHash(bytes);
   return new Uint8Array(bytes);
 }

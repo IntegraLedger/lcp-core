@@ -96,7 +96,7 @@ const REFUSALS = new Set([
   "duplicate-member",
 ]);
 
-const files = readdirSync(VECTORS).filter((name) => name !== ".gitkeep" && !name.endsWith(".md"));
+const files = readdirSync(VECTORS).filter((name) => !name.endsWith(".md"));
 const covered = new Set();
 
 for (const file of files) {

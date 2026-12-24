@@ -1,4 +1,4 @@
-from typing import NotRequired, TypedDict
+from typing import Any, NotRequired, TypedDict, cast
 
 from integraledger_lcp_core._refusal import refused
 from integraledger_lcp_core.canonical_json import canonical_json
@@ -38,7 +38,7 @@ _CONTACT_MEMBERS = ("legal", "technical")
 _STRING_MEMBERS = ("termsFormat", "returns", "api")
 
 
-def _require_object(value: object, path: str) -> dict:
+def _require_object(value: object, path: str) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise refused("wrong-type", f"{path} is not an object")
     return value
@@ -50,13 +50,13 @@ def _require_string(value: object, path: str) -> str:
     return value
 
 
-def _string_members(source: dict, names: tuple[str, ...], path: str) -> dict:
+def _string_members(source: dict[str, Any], names: tuple[str, ...], path: str) -> dict[str, Any]:
     return {name: _require_string(source[name], f"{path}.{name}") for name in names if name in source}
 
 
-def _known(document: dict) -> dict:
+def _known(document: dict[str, Any]) -> dict[str, Any]:
     """The known members of a discovery document in JSON form, each checked for its type; others are ignored."""
-    out: dict = {"terms": _require_string(document.get("terms"), "terms")}
+    out: dict[str, Any] = {"terms": _require_string(document.get("terms"), "terms")}
     out.update(_string_members(document, _STRING_MEMBERS, "$"))
     if "atrHash" in document:
         out["atrHash"] = _require_string(document["atrHash"], "atrHash")
@@ -88,4 +88,4 @@ def read_discovery_document(text: str) -> DiscoveryDocument:
     document = _known(_require_object(parsed, "the discovery document"))
     if "atrHash" in document:
         document["atrHash"] = read_hash_hex(document["atrHash"])
-    return document  # type: ignore[return-value]
+    return cast(DiscoveryDocument, document)

@@ -1,12 +1,12 @@
 import re
-from typing import Literal, TypedDict
+from typing import Final, Literal, TypedDict
 
 from integraledger_lcp_core._refusal import refused
 from integraledger_lcp_core.hash import require_hash
 
 _HEX_FORM = re.compile(r"0x[0-9a-fA-F]{64}")
 _LCP_NAMESPACE = "lcp"
-_SHA256_TYPE = "sha256"
+_SHA256_TYPE: Final = "sha256"
 
 
 class LegalContext(TypedDict):
@@ -41,7 +41,7 @@ def read_hash_lcp_string(text: str) -> bytes | None:
     """H from the string form `lcp:sha256:0x…`. A reference of any other type is ignored (LCP §8.2): the result is
     None, because no H is read from it."""
     if not isinstance(text, str):
-        raise refused("wrong-type", "an lcp string form is a string", TypeError)
+        raise refused("wrong-type", "an lcp string form is a string")
     parts = text.split(":", 2)
     if len(parts) != 3 or parts[0] != _LCP_NAMESPACE:
         raise refused("bad-form", f"not an lcp string form: {text}")
@@ -53,7 +53,7 @@ def read_hash_lcp_string(text: str) -> bytes | None:
 def write_legal_context(h: bytes, legal_context_url: str) -> LegalContext:
     """H and the link to its ATR as the structured `legalContext` object."""
     if not isinstance(legal_context_url, str):
-        raise refused("wrong-type", "legalContextUrl is a string", TypeError)
+        raise refused("wrong-type", "legalContextUrl is a string")
     return {"type": _SHA256_TYPE, "value": write_hash_hex(h), "legalContextUrl": legal_context_url}
 
 

@@ -129,6 +129,6 @@ export function canonicalJson(value: unknown): string {
 }
 
 /** The SHA-256 digest of the UTF-8 bytes of a JSON value's canonical text. */
-export function canonicalJsonDigest(value: unknown): Uint8Array {
+export function canonicalJsonDigest(value: unknown): Uint8Array<ArrayBuffer> {
   return sha256(new TextEncoder().encode(canonicalJson(value)));
 }

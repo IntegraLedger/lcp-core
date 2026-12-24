@@ -33,5 +33,5 @@ def assemble_atr(id: str, issued: str, content: bytes) -> bytes:
         raise refused("bad-form", f"id is not a UUID in canonical lowercase form: {id!r}")
     _require_issued(issued)
     if not isinstance(content, bytes):
-        raise refused("wrong-type", "content is not bytes", TypeError)
+        raise refused("wrong-type", "content is not bytes")
     return f"atr: 1\nid: {id}\nissued: {issued}\n\n".encode("utf-8") + content

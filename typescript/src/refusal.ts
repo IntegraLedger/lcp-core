@@ -10,6 +10,6 @@ export type RefusalCode =
   | "duplicate-member";
 
 /** An error whose `code` names the refusal. The message explains it and is not fixed. */
-export function refused(code: RefusalCode, message: string, cause?: unknown): Error {
-  return Object.assign(new Error(message, cause === undefined ? undefined : { cause }), { code });
+export function refused(code: RefusalCode, message: string): Error {
+  return Object.assign(new Error(message), { code });
 }

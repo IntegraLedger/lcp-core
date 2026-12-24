@@ -14,7 +14,7 @@ export function requireHash(h: Uint8Array): void {
 }
 
 /** The SHA-256 digest of the given bytes. */
-export function sha256(bytes: Uint8Array): Uint8Array {
+export function sha256(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
   if (!(bytes instanceof Uint8Array)) {
     throw refused("wrong-type", "SHA-256 is taken over bytes");
   }
@@ -22,7 +22,7 @@ export function sha256(bytes: Uint8Array): Uint8Array {
 }
 
 /** H: the SHA-256 digest of exactly the given ATR bytes. */
-export function hashAtr(atr: Uint8Array): Uint8Array {
+export function hashAtr(atr: Uint8Array): Uint8Array<ArrayBuffer> {
   return sha256(atr);
 }
 

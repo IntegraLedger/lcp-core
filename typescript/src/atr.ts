@@ -40,7 +40,7 @@ function requireIssued(issued: string): void {
  * The ATR's exact bytes: the UTF-8 header "atr: 1\nid: <id>\nissued: <issued>\n\n" followed by the content
  * bytes unchanged.
  */
-export function assembleAtr(parts: AtrParts): Uint8Array {
+export function assembleAtr(parts: AtrParts): Uint8Array<ArrayBuffer> {
   if (typeof parts !== "object" || parts === null) {
     throw refused("wrong-type", "the ATR's parts are an object");
   }

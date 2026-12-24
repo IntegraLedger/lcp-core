@@ -104,7 +104,7 @@ EXPORTED = {
     "decodeBase64": "decode_base64", "encodeBase64Url": "encode_base64url", "decodeBase64Url": "decode_base64url",
     "buildDiscoveryDocument": "build_discovery_document", "readDiscoveryDocument": "read_discovery_document",
 }
-TYPES = {"LegalContext", "DiscoveryDocument", "DisputeResolution", "Contact"}
+TYPES = {"LegalContext", "DiscoveryDocument", "DisputeResolution", "Contact", "Refusal", "RefusalCode"}
 
 
 # The words that name a refusal. A refusal passes when the error's `code` is the word the vector names.
@@ -119,7 +119,7 @@ class Vectors(unittest.TestCase):
     ran = 0
 
     def test_every_case(self):
-        files = sorted(p for p in VECTORS.iterdir() if p.name != ".gitkeep" and p.suffix != ".md")
+        files = sorted(p for p in VECTORS.iterdir() if p.suffix != ".md")
         self.assertTrue(files, "there are vector files")
         for path in files:
             with self.subTest(file=path.name):
@@ -147,13 +147,20 @@ class Vectors(unittest.TestCase):
         self.assertIn(case["refusal"], REFUSALS, "a refusal word this runner knows")
         try:
             result = call(case["input"])
-        except AssertionError:
-            raise
-        except Exception as e:  # noqa: BLE001 - a refusal is any error; its kind is checked next
-            code = getattr(e, "code", None)
-            self.assertEqual(code, case["refusal"], f"refused as {code}, not {case['refusal']}: {type(e).__name__}: {e}")
+        except integraledger_lcp_core.Refusal as e:
+            self.assertEqual(e.code, case["refusal"], f"refused as {e.code}, not {case['refusal']}: {e}")
         else:
             self.fail(f"expected a refusal ({case['refusal']}), got {result!r}")
+
+    def test_numbers_of_python_alone(self):
+        class Shown(float):
+            def __repr__(self):
+                return f"shown({float.__repr__(self)})"
+
+        self.assertEqual(integraledger_lcp_core.canonical_json([Shown(1.5), -Shown(1e21)]), "[1.5,-1e+21]")
+        with self.assertRaises(integraledger_lcp_core.Refusal) as refused:
+            integraledger_lcp_core.canonical_json(10**5000)
+        self.assertEqual(refused.exception.code, "inexact-number")
 
     def test_zz_every_export_has_a_vector(self):
         self.assertEqual(set(integraledger_lcp_core.__all__) - TYPES, set(EXPORTED.values()))

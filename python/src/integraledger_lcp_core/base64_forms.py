@@ -7,7 +7,7 @@ from integraledger_lcp_core._refusal import refused
 def encode_base64(data: bytes) -> str:
     """Standard base64 (RFC 4648 section 4), with padding."""
     if not isinstance(data, bytes):
-        raise refused("wrong-type", "base64 encodes bytes", TypeError)
+        raise refused("wrong-type", "base64 encodes bytes")
     return base64.b64encode(data).decode("ascii")
 
 
@@ -27,7 +27,7 @@ def decode_base64(text: str) -> bytes:
 def encode_base64url(data: bytes) -> str:
     """URL-safe base64 (RFC 4648 section 5), without padding."""
     if not isinstance(data, bytes):
-        raise refused("wrong-type", "base64 encodes bytes", TypeError)
+        raise refused("wrong-type", "base64 encodes bytes")
     return base64.urlsafe_b64encode(data).decode("ascii").rstrip("=")
 
 

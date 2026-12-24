@@ -21,6 +21,7 @@ from integraledger_lcp_core.forms import (
     write_legal_context,
 )
 from integraledger_lcp_core.hash import hash_atr, hashes_equal
+from integraledger_lcp_core._refusal import Refusal, RefusalCode
 
 __all__ = [
     "assemble_atr",
@@ -47,4 +48,6 @@ __all__ = [
     "DiscoveryDocument",
     "DisputeResolution",
     "Contact",
+    "Refusal",
+    "RefusalCode",
 ]

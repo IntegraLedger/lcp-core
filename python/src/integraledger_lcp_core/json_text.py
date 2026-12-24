@@ -1,6 +1,7 @@
 import json
 import math
 import re
+from typing import Any, cast
 
 from integraledger_lcp_core._refusal import refused
 
@@ -36,7 +37,7 @@ class _Reader:
         self.at += 1
         out: list[str] = []
         while True:
-            run = _PLAIN.match(text, self.at)
+            run = cast(re.Match[str], _PLAIN.match(text, self.at))  # it takes no characters too
             out.append(run.group())
             self.at = run.end()
             if self.at >= self.end:
@@ -99,7 +100,7 @@ class _Reader:
 
     def read(self) -> object:
         text = self.text
-        stack: list[list] = []
+        stack: list[list[Any]] = []
         while True:
             self.space()
             c = text[self.at : self.at + 1]
@@ -110,7 +111,7 @@ class _Reader:
                     self.at += 1
                     value: object = {}
                 else:
-                    frame = [{}, set(), ""]
+                    frame: list[Any] = [{}, set(), ""]
                     frame[2] = self.name(frame[1])
                     stack.append(frame)
                     continue
@@ -172,7 +173,7 @@ def read_json(text: str) -> object:
     The text is read once, from left to right, and refused at the first fault met. Nesting of any depth is read
     without recursion."""
     if not isinstance(text, str):
-        raise refused("wrong-type", "JSON text is a string", TypeError)
+        raise refused("wrong-type", "JSON text is a string")
     if text.startswith("\ufeff"):
         raise refused("byte-order-mark", "the JSON text begins with a byte-order mark")
     return _Reader(text).read()

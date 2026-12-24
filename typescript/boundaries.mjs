@@ -7,7 +7,7 @@ const source = resolve(import.meta.dirname, "src");
 const IMPORT = /(?<![\w$."'`])(?:from|import)\s*\(?\s*["']([^"']+)["']/g;
 
 // Each category: the built-in modules that do it, named without "node:", and the code that does it.
-const FORBIDDEN = {
+const CATEGORIES = {
   "a network call": {
     modules: ["http", "https", "http2", "net", "dgram", "dns", "tls"],
     code: [/\bfetch\b/, /\bXMLHttpRequest\b/, /\bWebSocket\b/],
@@ -31,9 +31,6 @@ const FORBIDDEN = {
     modules: ["process"],
     code: [/\bprocess\s*\.\s*(?:env|argv|argv0|execArgv)\b/, /\bDeno\s*\.\s*(?:env|args)\b/, /\bimport\s*\.\s*meta\s*\.\s*env\b/],
   },
-};
-
-const IMPURE = {
   "a file read or write": {
     modules: ["fs"],
     code: [],
@@ -48,8 +45,6 @@ const IMPURE = {
     ],
   },
 };
-
-const CATEGORIES = { ...FORBIDDEN, ...IMPURE };
 
 function lineOf(text, index) {
   return text.slice(0, index).split("\n").length;

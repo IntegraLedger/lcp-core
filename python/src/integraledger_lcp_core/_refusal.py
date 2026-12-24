@@ -1,4 +1,6 @@
-REFUSAL_CODES = (
+from typing import Literal
+
+RefusalCode = Literal[
     "wrong-type",
     "wrong-length",
     "bad-form",
@@ -7,14 +9,17 @@ REFUSAL_CODES = (
     "inexact-number",
     "byte-order-mark",
     "duplicate-member",
-)
-"""The fixed words that name why an input is refused. Each refusal carries one of them as its `code`."""
+]
+"""The fixed words that name why an input is refused."""
 
 
-def refused(code: str, message: str, kind: type[Exception] = ValueError) -> Exception:
-    """An error whose `code` names the refusal. The message explains it and is not fixed."""
-    if code not in REFUSAL_CODES:
-        raise AssertionError(f"no refusal code {code}")
-    error = kind(message)
-    error.code = code  # type: ignore[attr-defined]
-    return error
+class Refusal(ValueError):
+    """What a refused input raises. `code` is the word that names why. The message explains it and is not fixed."""
+
+    code: str
+
+
+def refused(code: RefusalCode, message: str) -> Refusal:
+    refusal = Refusal(message)
+    refusal.code = code
+    return refusal

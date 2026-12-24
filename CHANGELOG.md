@@ -7,13 +7,24 @@ rename exports and change a function's arguments or answers; a patch release doe
 
 ## [Unreleased]
 
-No function has changed.
+### Fixed
+
+- Python: `canonical_json` writes a `float` of a class of its own, such as NumPy's, by its value, and not as that class
+  prints itself. A whole number of thousands of digits is refused by its `code`.
 
 ### Changed
 
-- The pages say that each ATR's `id` is made at random: H is public, and with an `id` that can be guessed, whoever
-  guesses the content can confirm it by H.
+- Python: every refusal is a `Refusal`, a `ValueError` with its `code`. `wrong-type` was a `TypeError` in some functions.
+- TypeScript: the bytes a function gives are typed `Uint8Array<ArrayBuffer>`, so that `crypto.subtle`, `Blob` and
+  `Response` take them.
+- The pages say what `readJson` refuses of numbers, that an ATR's layout is these packages' own, that a discovery
+  document's unknown members are left out, and that each ATR's `id` is made at random: H can stand on a public ledger,
+  and with an `id` that can be guessed, whoever guesses the content can confirm it by H.
 - The pages lead to the protocol's own text.
+
+### Added
+
+- Python: the types come with the package (`py.typed`), and `RefusalCode` names the words.
 
 ## [0.1.0] - 2026-12-16
 
@@ -29,7 +40,8 @@ is imported as `integraledger_lcp_core`.
   32 bytes, each with its reader. A reference of a type other than `sha256` is ignored (LCP §8.2).
 - `canonicalJson` / `canonical_json` (RFC 8785) and `canonicalJsonDigest` / `canonical_json_digest`.
 - `readJson` / `read_json`: one JSON reader, the same in both languages, which refuses a text that could be read two
-  ways: a byte-order mark, a number a double does not hold exactly, or a member named twice.
+  ways: a byte-order mark, a whole number written beyond 2^53 - 1, a number beyond the largest double, or a member
+  named twice.
 - Base64 in its standard and URL-safe forms, each read in one canonical spelling only.
 - `buildDiscoveryDocument` / `build_discovery_document` and `readDiscoveryDocument` / `read_discovery_document`: the
   seller's discovery document (LCP §2).

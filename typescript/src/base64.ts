@@ -7,7 +7,7 @@ function encode(bytes: Uint8Array, form: "base64" | "base64url"): string {
   return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString(form);
 }
 
-function decode(text: string, form: "base64" | "base64url", name: string): Uint8Array {
+function decode(text: string, form: "base64" | "base64url", name: string): Uint8Array<ArrayBuffer> {
   if (typeof text !== "string") {
     throw refused("wrong-type", `${name} decodes a string`);
   }
@@ -24,7 +24,7 @@ export function encodeBase64(bytes: Uint8Array): string {
 }
 
 /** Bytes from standard base64 with padding. Any other spelling of the same bytes is refused. */
-export function decodeBase64(text: string): Uint8Array {
+export function decodeBase64(text: string): Uint8Array<ArrayBuffer> {
   return decode(text, "base64", "standard base64");
 }
 
@@ -34,6 +34,6 @@ export function encodeBase64Url(bytes: Uint8Array): string {
 }
 
 /** Bytes from URL-safe base64 without padding. Any other spelling of the same bytes is refused. */
-export function decodeBase64Url(text: string): Uint8Array {
+export function decodeBase64Url(text: string): Uint8Array<ArrayBuffer> {
   return decode(text, "base64url", "URL-safe base64");
 }

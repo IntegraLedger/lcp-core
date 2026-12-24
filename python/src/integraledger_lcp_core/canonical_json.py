@@ -1,4 +1,5 @@
 import math
+from typing import Any
 
 from integraledger_lcp_core._refusal import refused
 from integraledger_lcp_core.hash import sha256
@@ -30,7 +31,7 @@ def _number(value: float, path: str) -> str:
         return "0"
     if value < 0:
         return "-" + _number(-value, path)
-    mantissa, _, exponent = repr(value).partition("e")
+    mantissa, _, exponent = float.__repr__(value).partition("e")
     whole, _, fraction = mantissa.partition(".")
     digits = whole + fraction
     point = len(whole) + (int(exponent) if exponent else 0)
@@ -49,7 +50,7 @@ def _number(value: float, path: str) -> str:
     return (s if k == 1 else s[0] + "." + s[1:]) + "e" + sign + str(abs(e))
 
 
-def _path(place: tuple) -> str:
+def _path(place: tuple[Any, ...]) -> str:
     steps = []
     while place is not None:
         place, step = place
@@ -66,7 +67,7 @@ def _serialize(root: object) -> str:
     value that contains itself has no JSON form."""
     out: list[str] = []
     open_ids: set[int] = set()
-    work: list[tuple] = [("value", root, (None, "$"))]
+    work: list[tuple[Any, ...]] = [("value", root, (None, "$"))]
     while work:
         item = work.pop()
         kind = item[0]
@@ -90,9 +91,9 @@ def _serialize(root: object) -> str:
             try:
                 as_double = float(value)
             except OverflowError:
-                raise refused("inexact-number", f"{_path(place)}: {value} is not exactly a double") from None
+                raise refused("inexact-number", f"{_path(place)}: no double is this whole number") from None
             if int(as_double) != value:
-                raise refused("inexact-number", f"{_path(place)}: {value} is not exactly a double")
+                raise refused("inexact-number", f"{_path(place)}: no double is this whole number")
             out.append(_number(as_double, ""))
         elif isinstance(value, float):
             out.append(_number(value, _path(place)) if not math.isfinite(value) else _number(value, ""))
@@ -103,7 +104,7 @@ def _serialize(root: object) -> str:
                 raise refused("no-json-form", f"{_path(place)}: the value contains itself")
             open_ids.add(id(value))
             if isinstance(value, list):
-                items: list[tuple] = [("text", "[")]
+                items: list[tuple[Any, ...]] = [("text", "[")]
                 for i, element in enumerate(value):
                     if i:
                         items.append(("text", ","))
