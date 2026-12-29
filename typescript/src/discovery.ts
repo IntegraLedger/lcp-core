@@ -1,8 +1,9 @@
 import { readHashHex, writeHashHex } from "./forms.js";
-import { canonicalJson } from "./json.js";
+import { canonicalJson, isPlainObject } from "./canonical-json.js";
 import { readJson } from "./read-json.js";
-import { refused } from "./refusal.js";
+import { refusal } from "./refusal.js";
 
+/** How a dispute over the terms is resolved, as the discovery document says it. */
 export interface DisputeResolution {
   method?: string;
   jurisdiction?: string;
@@ -12,6 +13,7 @@ export interface DisputeResolution {
   catalog?: string;
 }
 
+/** Whom to reach about the terms, as the discovery document says it. */
 export interface Contact {
   legal?: string;
   technical?: string;
@@ -29,78 +31,89 @@ export interface DiscoveryDocument {
   api?: string;
 }
 
-const DISPUTE_RESOLUTION_MEMBERS = ["method", "jurisdiction", "contact", "clauseId", "source", "catalog"] as const;
-const CONTACT_MEMBERS = ["legal", "technical"] as const;
-const STRING_MEMBERS = ["termsFormat", "returns", "api"] as const;
-
 type JsonObject = Record<string, unknown>;
 
-function requireObject(value: unknown, path: string): JsonObject {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw refused("wrong-type", `${path} is not an object`);
-  }
-  return value as JsonObject;
+/** Members by name, each with its type or, where it is an object, with its own members. */
+interface Members {
+  readonly [name: string]: "string" | "boolean" | Members;
 }
+/** The members of a type, so that the table below names each of them, and by the type that it has. */
+type MembersOf<T> = {
+  readonly [Name in keyof T]-?: NonNullable<T[Name]> extends string
+    ? "string"
+    : NonNullable<T[Name]> extends boolean
+      ? "boolean"
+      : MembersOf<NonNullable<T[Name]>>;
+};
+// `atrHash` is not among them: it is H's bytes in the members and hex in the JSON, and its own functions hold it.
+const DOCUMENT: MembersOf<Omit<DiscoveryDocument, "atrHash">> = {
+  terms: "string",
+  termsFormat: "string",
+  acceptanceRequired: "boolean",
+  disputeResolution: {
+    method: "string",
+    jurisdiction: "string",
+    contact: "string",
+    clauseId: "string",
+    source: "string",
+    catalog: "string",
+  },
+  returns: "string",
+  contact: { legal: "string", technical: "string" },
+  api: "string",
+};
 
-function requireString(value: unknown, path: string): string {
-  if (typeof value !== "string") {
-    throw refused("wrong-type", `${path} is not a string`);
+/** An object's members, each that is known here held to its type and every other as it is. */
+function membersOf(value: unknown, known: Members, path: string): JsonObject {
+  if (!isPlainObject(value)) {
+    throw refusal("wrong-type", `${path} is not an object`);
   }
-  return value;
-}
-
-function stringMembers<K extends string>(source: JsonObject, names: readonly K[], path: string): Partial<Record<K, string>> {
-  const out: Partial<Record<K, string>> = {};
-  for (const name of names) {
-    if (source[name] !== undefined) {
-      out[name] = requireString(source[name], `${path}.${name}`);
+  const members: [string, unknown][] = [];
+  for (const [name, member] of Object.entries(value)) {
+    const type = Object.hasOwn(known, name) ? known[name] : undefined;
+    if (typeof type === "object") {
+      members.push([name, membersOf(member, type, `${path}.${name}`)]);
+      continue;
     }
-  }
-  return out;
-}
-
-/** The known members of a discovery document in JSON form, each checked for its type; others are ignored. */
-function known(json: JsonObject): JsonObject {
-  const out: JsonObject = { terms: requireString(json["terms"], "terms") };
-  Object.assign(out, stringMembers(json, STRING_MEMBERS, "$"));
-  if (json["atrHash"] !== undefined) {
-    out["atrHash"] = requireString(json["atrHash"], "atrHash");
-  }
-  if (json["acceptanceRequired"] !== undefined) {
-    if (typeof json["acceptanceRequired"] !== "boolean") {
-      throw refused("wrong-type", "acceptanceRequired is not a boolean");
+    if (type !== undefined && typeof member !== type) {
+      throw refusal("wrong-type", `${path}.${name} is not a ${type}`);
     }
-    out["acceptanceRequired"] = json["acceptanceRequired"];
+    members.push([name, member]);
   }
-  if (json["disputeResolution"] !== undefined) {
-    const dispute = requireObject(json["disputeResolution"], "disputeResolution");
-    out["disputeResolution"] = stringMembers(dispute, DISPUTE_RESOLUTION_MEMBERS, "disputeResolution");
-  }
-  if (json["contact"] !== undefined) {
-    const contact = requireObject(json["contact"], "contact");
-    out["contact"] = stringMembers(contact, CONTACT_MEMBERS, "contact");
-  }
-  return out;
+  return Object.fromEntries(members);
 }
 
-/** The discovery document's JSON text, in canonical form, with `atrHash` written as lowercase hex. */
-export function buildDiscoveryDocument(document: DiscoveryDocument): string {
-  const json: JsonObject = { ...requireObject(document, "the discovery document") };
-  if (document.atrHash !== undefined) {
-    json["atrHash"] = writeHashHex(document.atrHash);
+function documentOf(value: unknown): JsonObject {
+  const document = membersOf(value, DOCUMENT, "the discovery document");
+  if (!Object.hasOwn(document, "terms")) {
+    throw refusal("wrong-type", "the discovery document has no terms");
   }
-  return canonicalJson(known(json));
+  return document;
 }
 
 /**
- * The discovery document from its JSON text. Members it does not know are ignored. Text that could be read two ways is
- * refused, as `readJson` refuses it.
+ * The discovery document's JSON text, in canonical form, with `atrHash` written as lowercase hex. A member that is not
+ * known here is written as it is given: the protocol lets the set grow (LCP §2.5). What `readJson` would refuse of the
+ * text is refused here, so that a document that is written can be read.
  */
-export function readDiscoveryDocument(text: string): DiscoveryDocument & { atrHash?: Uint8Array<ArrayBuffer> } {
-  const json = known(requireObject(readJson(requireString(text, "the discovery document")), "the discovery document"));
-  const document = { ...json } as JsonObject;
-  if (json["atrHash"] !== undefined) {
-    document["atrHash"] = readHashHex(json["atrHash"] as string);
+export function buildDiscoveryDocument(document: DiscoveryDocument): string {
+  const members = documentOf(document);
+  if (Object.hasOwn(members, "atrHash")) {
+    members["atrHash"] = writeHashHex(members["atrHash"] as Uint8Array);
   }
-  return document as unknown as ReturnType<typeof readDiscoveryDocument>;
+  const text = canonicalJson(members);
+  readJson(text);
+  return text;
+}
+
+/**
+ * The discovery document from its JSON text, or from the bytes of the file that holds it. A member that is not known
+ * here is given as it was read, and is not interpreted. What `readJson` refuses is refused here.
+ */
+export function readDiscoveryDocument(json: string | Uint8Array): DiscoveryDocument & { atrHash?: Uint8Array<ArrayBuffer> } {
+  const members = documentOf(readJson(json));
+  if (Object.hasOwn(members, "atrHash")) {
+    members["atrHash"] = readHashHex(members["atrHash"] as string);
+  }
+  return members as unknown as ReturnType<typeof readDiscoveryDocument>;
 }

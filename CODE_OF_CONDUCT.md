@@ -17,9 +17,3 @@ Report unacceptable behaviour to the project maintainers at
 [opensource@integraledger.com](mailto:opensource@integraledger.com). Reports are reviewed promptly and fairly, and the
 maintainers respect the privacy and security of the reporter. Report a security vulnerability only through GitHub's
 private vulnerability reporting, as [SECURITY.md](./SECURITY.md) describes.
-
-## Attribution
-
-The Contributor Covenant is maintained at [contributor-covenant.org](https://www.contributor-covenant.org), and its
-version 2.1 text is at
-[www.contributor-covenant.org/version/2/1/code_of_conduct](https://www.contributor-covenant.org/version/2/1/code_of_conduct/).

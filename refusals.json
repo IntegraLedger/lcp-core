@@ -1,0 +1,16 @@
+{
+  "about": "The words by which this package refuses, each with its one meaning. A word never changes its meaning, and new words may be added.",
+  "words": {
+    "wrong-type": "A value is of another type than the one asked for, or a member that has to be there is absent.",
+    "wrong-length": "A hash is not 32 bytes.",
+    "bad-form": "A value is of the type asked for and not in the form asked for.",
+    "not-json": "What is given as JSON is not JSON text.",
+    "byte-order-mark": "A byte-order mark stands before JSON text.",
+    "duplicate-member": "An object names a member twice.",
+    "lone-surrogate": "JSON text, or a name or a string in it, holds a surrogate that is not one of a pair.",
+    "noncharacter": "A name or a string in JSON text holds a code point that Unicode sets aside as a noncharacter.",
+    "inexact-number": "A number in JSON text is another number once it is held as a double and written again in its shortest form, or no double reaches it; or a whole number that is to be written is not one that a double holds exactly.",
+    "negative-zero": "A number in JSON text is a negative zero.",
+    "no-json-form": "A value that is to be written as JSON has no form in it."
+  }
+}

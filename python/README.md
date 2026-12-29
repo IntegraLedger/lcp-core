@@ -1,108 +1,126 @@
 # integraledger-lcp-core
 
-The pure core of the
-[Legal Context Protocol](https://github.com/legal-context-protocol/legal-context-protocol/blob/main/spec/legal-context-protocol-v1.md)
-(LCP) in Python: assemble an **Agentic Transaction Record (ATR)**, hash it to **H**, compare hashes, write and read the
-forms H is written in, canonical JSON, base64, one exact JSON reader, and the seller's discovery document.
+Functions for the [Legal Context Protocol](https://legalcontextprotocol.org/)
+(LCP): the SHA-256 hash (H) of a file's bytes and the forms it is written in, and the seller's discovery document.
+Beside them stand exact JSON and base64. In Python.
 
-Every function is deterministic and needs no network, clock, timer, environment, file or randomness. The package has
-no dependencies outside the standard library. It needs Python 3.12 or later. It is imported as
-`integraledger_lcp_core`.
+```python
+from integraledger_lcp_core import hash_atr, write_hash_hex
+
+file = b"Terms of sale. One report, for 5.00 USDC. No refunds.\n"
+print(write_hash_hex(hash_atr(file)))
+```
+
+```text
+0x8b337dece5764c04fc061b963a01afb2c2e4485231ab2947a089896fa8de0500
+```
+
+That is **H**, the SHA-256 of the exact bytes of a seller's terms, the Agentic Transaction Record (ATR), which may be a
+file of any format.
 
 ```sh
 pip install integraledger-lcp-core
 ```
 
-## Use
+It needs Python 3.12 or later and nothing outside the standard library, and it carries types. Every function needs
+nothing but its input, and gives the same output for the same input.
+
+| | Functions |
+|---|---|
+| H | `hash_atr`, `hashes_equal` |
+| Its forms | `write_hash_hex`, `read_hash_hex`, `write_hash_lcp_string`, `read_hash_lcp_string`, `write_legal_context`, `read_legal_context`, `write_hash_bytes`, `read_hash_bytes` |
+| The discovery document | `build_discovery_document`, `read_discovery_document` |
+| JSON | `read_json`, `canonical_json`, `canonical_json_digest` |
+| Base64 | `encode_base64`, `decode_base64`, `encode_base64_url`, `decode_base64_url` |
+
+**What each function does, takes and refuses, and what of it will never change, is said once, on the [page of
+lcp-core](https://github.com/IntegraLedger/lcp-core#readme),** by the functions' names in TypeScript. In Python
+`hashAtr` is `hash_atr`, and so with each. This page shows them in use.
+
+## H and its forms
+
+These are the protocol's, for a file of any format.
 
 ```python
-import integraledger_lcp_core
-
-# The ATR's exact bytes: "atr: 1", "id: <id>", "issued: <issued>", an empty line, then the content unchanged.
-atr = integraledger_lcp_core.assemble_atr(
-    "3f2a6c1e-8b4d-4e7a-9c0f-1d2e3f4a5b6c",  # yours is made at random, by str(uuid.uuid4())
-    "2026-12-15T12:00:00Z",
-    b"The parties' terms.\n",
+from integraledger_lcp_core import (
+    build_discovery_document, hash_atr, hashes_equal, read_discovery_document, read_hash_hex, read_hash_lcp_string,
+    read_legal_context, write_hash_hex, write_hash_lcp_string, write_legal_context,
 )
 
-# H: the SHA-256 digest of exactly those bytes, as 32 bytes.
-h = integraledger_lcp_core.hash_atr(atr)
+file = b"Terms of sale. One report, for 5.00 USDC. No refunds.\n"
 # Where the seller keeps these very bytes.
-link = "https://seller.example/atr/1"
-print(integraledger_lcp_core.write_hash_hex(h))
-print(integraledger_lcp_core.write_hash_lcp_string(h))
-print(integraledger_lcp_core.hashes_equal(
-    h, integraledger_lcp_core.read_hash_hex(integraledger_lcp_core.write_hash_hex(h))
-))
-print(integraledger_lcp_core.read_hash_lcp_string("lcp:ipfs:bafy"))
-print(integraledger_lcp_core.write_legal_context(h, link))
+link = "https://seller.example/terms/1"
 
-print(integraledger_lcp_core.canonical_json({"b": 1, "a": [True, None, "x"]}))
-try:
-    integraledger_lcp_core.read_json('{"a":1,"a":2}')
-except integraledger_lcp_core.Refusal as e:
-    print(e.code)
+h = hash_atr(file)  # 32 bytes
+print(write_hash_lcp_string(h))
+print(write_legal_context(h, link))
+print(read_legal_context(write_legal_context(h, link)) == {"hash": h, "legalContextUrl": link})
+print(hashes_equal(h, read_hash_hex(write_hash_hex(h))))
+print(read_hash_lcp_string("lcp:ipfs:bafy"))  # of a type that is not read here
 
-text = integraledger_lcp_core.build_discovery_document({"terms": link, "atrHash": h})
+# The seller's discovery document, as text and back.
+text = build_discovery_document({"terms": link, "atrHash": h})
 print(text)
-print(integraledger_lcp_core.hashes_equal(integraledger_lcp_core.read_discovery_document(text)["atrHash"], h))
+document = read_discovery_document(text)
+print("atrHash" in document and hashes_equal(document["atrHash"], h))
 ```
 
 ```text
-0x4dbb8970257db8d3f16c6ceac76db34894f7e7e05c0398206184a95fe0f55a39
-lcp:sha256:0x4dbb8970257db8d3f16c6ceac76db34894f7e7e05c0398206184a95fe0f55a39
+lcp:sha256:0x8b337dece5764c04fc061b963a01afb2c2e4485231ab2947a089896fa8de0500
+{'type': 'sha256', 'value': '0x8b337dece5764c04fc061b963a01afb2c2e4485231ab2947a089896fa8de0500', 'legalContextUrl': 'https://seller.example/terms/1'}
+True
 True
 None
-{'type': 'sha256', 'value': '0x4dbb8970257db8d3f16c6ceac76db34894f7e7e05c0398206184a95fe0f55a39', 'legalContextUrl': 'https://seller.example/atr/1'}
-{"a":[true,null,"x"],"b":1}
-duplicate-member
-{"atrHash":"0x4dbb8970257db8d3f16c6ceac76db34894f7e7e05c0398206184a95fe0f55a39","terms":"https://seller.example/atr/1"}
+{"atrHash":"0x8b337dece5764c04fc061b963a01afb2c2e4485231ab2947a089896fa8de0500","terms":"https://seller.example/terms/1"}
 True
 ```
 
-## The functions
+## JSON and refusals
 
-- `assemble_atr(id, issued, content)`: the ATR's bytes. `id` is a UUID in its lowercase 8-4-4-4-12 form, `issued` a
-  UTC time to the second, `YYYY-MM-DDTHH:MM:SSZ`, and `content` the parties' content as `bytes`. The protocol leaves an
-  ATR's layout open; this one is these packages' own. Make each `id` at random, as `str(uuid.uuid4())` does: H can
-  stand on a public ledger, and with an `id` that can be guessed, whoever guesses the content can confirm it by H.
-- `hash_atr(atr)`: H, the SHA-256 digest of exactly the given bytes. `hashes_equal(a, b)`: whether two hashes are the
-  same H, byte for byte.
-- `write_hash_hex(h)` and `read_hash_hex(text)`: H as 0x-prefixed hex, 66 characters, written in lowercase and read in
-  any case.
-- `write_hash_lcp_string(h)` and `read_hash_lcp_string(text)`: H as `lcp:sha256:0x…`. A reference of another type
-  gives `None` (LCP §8.2).
-- `write_legal_context(h, legal_context_url)` and `read_legal_context(value)`: H and the link to its ATR as the
-  `legalContext` object `{"type": "sha256", "value": ..., "legalContextUrl": ...}`. Reading gives the tuple
-  `(hash, legal_context_url)`, or `None` for a reference of another type.
-- `write_hash_bytes(h)` and `read_hash_bytes(data)`: H as its raw 32 bytes.
-- `canonical_json(value)` and `canonical_json_digest(value)`: the RFC 8785 text of a JSON value, and the SHA-256
-  digest of its UTF-8 bytes.
-- `read_json(text)`: a JSON value from its text, refusing a text that could be read two ways: a byte-order mark before
-  it, a whole number written in digits alone and beyond 2^53 - 1, a number beyond the largest double, or an object that
-  names a member twice. Any other number is read as the nearest double.
-- `encode_base64(data)`, `decode_base64(text)`: standard base64 with padding. `encode_base64url(data)`,
-  `decode_base64url(text)`: URL-safe base64 without padding. Any other spelling of the same bytes is refused.
-- `build_discovery_document(document)` and `read_discovery_document(text)`: the seller's discovery document (LCP §2)
-  as canonical JSON text, with `atrHash` held as H's 32 bytes and written as lowercase hex. A member it does not know
-  is left out, both when it is built and when it is read. Links are taken as they are: that `terms` is `https`, as the
-  protocol asks (LCP §2.4), is for you to see to, and so it is of a `legalContextUrl` (§8.1).
+What is refused raises a `Refusal`: a `ValueError` whose `code` is the one word that says why. The type `RefusalWord`
+names the words, and `refusals.json` in the package holds what each means.
 
-The typed dictionaries `LegalContext`, `DiscoveryDocument`, `DisputeResolution` and `Contact` are exported too.
+```python
+from integraledger_lcp_core import Refusal, canonical_json, read_json
 
-## Refusals
+print(canonical_json(read_json('{ "b": 5.00, "a": [true, null, "x"] }')))
+try:
+    read_json('{ "a": 1, "a": 2 }')
+except Refusal as refusal:
+    print(refusal.code)
+```
 
-A refused input raises a `Refusal`, a `ValueError` whose `code` is one fixed word. This package's are those of the type
-`RefusalCode`: `wrong-type`, `wrong-length`, `bad-form`, `no-json-form`, `not-json`, `inexact-number`,
-`byte-order-mark` and `duplicate-member`. Act on the `code`; the message explains it and is not fixed.
+```text
+{"a":[true,null,"x"],"b":5}
+duplicate-member
+```
 
-## The vectors
+The writers take plain data, and of any other value only what the vectors show is promised: the
+[page of lcp-core](https://github.com/IntegraLedger/lcp-core#readme) says so. Of Python's own values:
 
-The wheel ships the language-independent vectors in `integraledger_lcp_core/vectors/`: a case for every exported
-function, which this package passes. The [repository](https://github.com/IntegraLedger/lcp-core) holds the TypeScript
-package beside this one, which passes the same cases, and the
-[changelog](https://github.com/IntegraLedger/lcp-core/blob/main/CHANGELOG.md).
+- Bytes are `bytes`. A `bytearray` or a `memoryview` is `wrong-type`.
+- `read_json` and `read_discovery_document` take a `str` or `bytes`.
+- A function that gives nothing gives `None`. An answer of several members is a dictionary, whose members have the
+  names of the page above.
+- `read_json` gives an `int` for a number written in digits alone, up to 9007199254740991 on either side of 0, and a
+  `float` for any other: `5` is `5`, and `5.00` is `5.0`.
+- `canonical_json` writes `None`, `bool`, `int`, `float`, `str`, `list` and `dict`. It refuses a tuple, a set, `bytes`,
+  and a member whose name is not a `str`: `no-json-form`.
+- A `str` that holds a surrogate is not whole text, also where the two halves of a pair stand side by side in it:
+  `read_json` refuses it as `lone-surrogate`, and `canonical_json` as `no-json-form`.
+- `build_discovery_document` takes a member that is `None` as one that is there: `wrong-type`. A member that the type
+  `DiscoveryDocument` does not name is written as it is given, and `read_discovery_document` gives it as it is read.
+  For a type checker, name it in a class of your own that is built on `DiscoveryDocument`.
+- The types `LegalContext`, `ReadLegalContext`, `DiscoveryDocument`, `DisputeResolution` and `Contact` name what the
+  functions take and give.
+
+## What ships beside the code
+
+`refusals.json` and the vectors, as `vectors/hash.json`, each in the package's folder, where `importlib.resources`
+finds it. How the vectors are written is in `vectors/README.md`. The
+[repository](https://github.com/IntegraLedger/lcp-core) holds the TypeScript package beside this one, which passes the
+same cases, and the [changelog](https://github.com/IntegraLedger/lcp-core/blob/main/CHANGELOG.md).
 
 ## License
 
-[Apache License 2.0](./LICENSE).
+[Apache License 2.0](https://github.com/IntegraLedger/lcp-core/blob/main/LICENSE).

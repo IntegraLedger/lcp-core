@@ -1,8 +1,9 @@
 # Contributing to lcp-core
 
-Thank you for helping. This repository holds LCP-Core, the pure core of the Legal Context Protocol:
-`@integraledger/lcp-core` in [`typescript/`](./typescript), `integraledger-lcp-core` in [`python/`](./python), and the
-language-independent vectors in [`vectors/`](./vectors). Bug reports, fixes and clearer documentation are all welcome.
+Thank you for helping. This repository holds lcp-core, pure functions for the Legal Context Protocol:
+`@integraledger/lcp-core` in [`typescript/`](./typescript), `integraledger-lcp-core` in [`python/`](./python), and what
+both ship: the language-independent [`vectors/`](./vectors) and [`refusals.json`](./refusals.json). Bug reports, fixes
+and clearer documentation are all welcome.
 
 ## Before you start
 
@@ -13,9 +14,8 @@ language-independent vectors in [`vectors/`](./vectors). Bug reports, fixes and 
 
 ## Setting up
 
-You need Node.js `26.13.1` (see `.node-version`), pnpm `12.11.2`, and [uv](https://docs.astral.sh/uv/) with Python
-3.12 or later. CI and the publish workflows take Node.js as `node-v26.13.1-linux-x64.tar.xz` from `nodejs.org/dist`,
-checked against the SHA-256 the workflow holds, and pnpm as two tarballs checked against their SHA-512.
+You need Node.js `26.15.0` (see `.node-version`), pnpm `12.11.2`, and [uv](https://docs.astral.sh/uv/) with Python
+3.12 or later.
 
 ```sh
 git clone https://github.com/IntegraLedger/lcp-core.git
@@ -32,33 +32,45 @@ have no dependencies.
 Run these before you open a pull request:
 
 ```sh
-pnpm -r --if-present run build
-pnpm -r --if-present run typecheck
-pnpm -r --if-present run test
+pnpm -r run test
 cd python
-uv build
-uv run --locked --python 3.12 python -m unittest test_vectors
-uv run --locked --python 3.14 python -m unittest test_vectors
+uvx mypy@2.5.0 --strict src
+uv run --locked --python 3.12 python -W error -m unittest test_vectors
+uv run --locked --python 3.15 python -W error -m unittest test_vectors
 ```
 
-- `build` in `typescript/` first runs `boundaries.mjs`, and `uv build` in `python/` runs the build hook
-  `hatch_build.py`. Each refuses the build if the package's source imports anything but its own files and the
-  language's standard library, or uses a network call, a clock, a timer, a read of the environment, a file read or
-  write, or randomness.
 - `test` in `typescript/` builds the package and runs every case of every file in `vectors/` against it
-  (`vectors.test.mjs`); `test_vectors.py` does the same for the Python package. Each also checks that every exported
-  function has a case, and that every case names a function the package exports.
+  (`vectors.test.mjs`); `test_vectors.py` runs them for the Python package. Each also checks that every exported
+  function has a case and is named on its package's page, and runs every example of its package's page and compares what
+  it prints. In `typescript/` the last is `page.test.mjs`, and `refusal.test.mjs` checks the refusals and TypeScript's
+  own values.
+- The build in `typescript/` first runs `boundaries.mjs`, which refuses source that imports anything but its own files,
+  or that names what the language has that answers differently from one call to the next. What a runtime adds to the
+  language has no type there, but for `TextEncoder` and `TextDecoder`, and so does not compile. In Python a test,
+  `Boundaries`, holds the source to a list of the modules that it may import and of the builtins that it may not name.
+  Each is a list of names: the rule itself, under "Pure" below, is yours to keep.
+- The build copies what the repository holds once, at its root, into `typescript/`, so that the npm package ships it:
+  the vectors, `refusals.json`, the changelog and the licence. In `python/` the vectors and `refusals.json` are links
+  to those at the root.
+
+One more check runs in CI, and here if you have the four programs: every case of the vectors in Chrome, in Firefox,
+in WebKit and in workerd, the runtime of Cloudflare Workers.
+
+```sh
+cd typescript
+CHROME=… FIREFOX=… WEBKIT=… WORKERD=… node runtimes.mjs
+```
 
 ## The rules the code follows
 
 - **Both languages, one behaviour.** A change to a function is made in both packages, with the vectors that fix it, in
   the same pull request.
-- **Pure.** No function reads the network, the clock, the environment or a file, keeps state, or uses randomness. The
-  builds enforce it.
-- **Hash the bytes delivered.** An ATR is hashed as the exact bytes given; nothing is parsed, re-serialised or
+- **Pure.** No function reads the network, the clock, the environment or a file, keeps state, or uses randomness.
+- **Hash the bytes delivered.** A file is hashed as the exact bytes given; nothing is parsed, re-serialised or
   canonicalised before hashing.
-- **Refuse what could be read two ways.** A refusal carries one of the fixed words as its `code`, the same in both
-  languages, and the vectors name the word for each case.
+- **Refuse what could be read two ways.** A refusal carries one of the words of `refusals.json`, the same in both
+  languages, and the vectors name the word for each case. A word keeps its one meaning.
+- **A published case stays,** as [the page](./README.md#what-will-not-change) says it.
 - **Every vector says what its expected value rests on.** Where one exists, that is a specification's example, a
   standard test value or an independent tool. Where none exists, it is the two languages' packages agreeing. A
   vector's `basis` says which.
@@ -75,13 +87,13 @@ Add it with `git commit -s`, which appends:
 Signed-off-by: Your Name <you@example.com>
 ```
 
-using the name and email of your git configuration. On every push to `main`, CI reads every commit in `main`'s history,
-and fails if a commit has no `Signed-off-by:` trailer, or if its message contains, anywhere and in any case, one of the
-strings the commit-message step in `.github/workflows/ci.yml` lists: `co-authored-by`, `generated with` (so
-"regenerated with" too) and a few product names. Name a human co-author in the pull request's description, not in a
-`Co-authored-by:` trailer. The check runs after the merge and cannot hold a commit back, so check your messages and
-sign off every commit before you open a pull request. To sign off commits you already made, run
-`git rebase --signoff origin/main` and force-push your branch.
+using the name and email of your git configuration. On every pull request and every push to `main`, CI reads every
+commit in the history of the commit that it checks, and fails if a commit has no `Signed-off-by:` trailer, or if its
+message contains, anywhere and in any case, one of the strings the commit-message step in `.github/workflows/ci.yml`
+lists: `co-authored-by`, `generated with` (so "regenerated with" too) and a few product names. Name a human co-author
+in the pull request's description, not in a `Co-authored-by:` trailer. Check your messages and sign off every commit
+before you open a pull request. To sign off commits you already made, run `git rebase --signoff origin/main` and
+force-push your branch.
 
 ## Pull requests
 
@@ -93,28 +105,13 @@ sign off every commit before you open a pull request. To sign off commits you al
 
 ### What CI checks
 
-CI runs the commands under [Checking your change](#checking-your-change) and the rest of `.github/workflows/ci.yml` on
-every push to `main`, when dispatched by hand, and from each publish workflow before it packs. Its other steps check:
+CI runs the commands under [Checking your change](#checking-your-change) and the rest of
+`.github/workflows/ci.yml`, on every pull request, on every push to `main` and before every release. What each step
+is for stands at the step. It packs the npm tarball, the wheel and the sdist, and runs the tests against them: the
+cases in the four runtimes against the tarball, and the Python tests against the wheel.
 
-- **Node.js:** every job that runs a step fetches the Node.js `.node-version` names, checked against one SHA-256, in one
-  step, byte for byte the same in every job, before its first other step that runs. The `floor` job then fetches the
-  Node.js `.node-version-floor` names, in one step of its own checked against one SHA-256 that adds nothing to `PATH`,
-  and runs the TypeScript package's vectors on it; `engines.node` in `typescript/package.json` is `>=` that version.
-  Every download in a workflow is `curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/<file>" https://<address>`.
-  No workflow uses `setup-node`, `continue-on-error`, `if:`, `container:`, `shell:` or a `PATH:` key, or writes
-  `$GITHUB_ENV`, and only the Node.js and pnpm fetches write `$GITHUB_PATH`. Every workflow is written in YAML's plain
-  block style.
-- **The install policy:** `pnpm-workspace.yaml` sets `minimumReleaseAge: 1440`, `trustPolicy: no-downgrade` and
-  `strictDepBuilds: true`, and before the install `pnpm config get` reads those three values, every override as an
-  exact version, `trustPolicyExclude` unset, `autoInstallPeers` unset or `false`, and no `pnpmfile`,
-  `globalPnpmfile` or `configDependencies`. Every package in the lockfile comes from the registry by its integrity.
-  Every `.npmrc` git lists holds only comments, blank lines, `registry=https://registry.npmjs.org/` and
-  `engine-strict=true`. Git lists no `.pnpmfile.cjs` or `.pnpmfile.mjs`. No workflow sets pnpm's settings.
-- **One-way imports:** neither package nor the root `package.json` depends on or names another `@integraledger`
-  package. The workspace package has a `build`, `typecheck` and `test` script that is not empty.
-
-No workflow runs on `pull_request`, and no check is required before a merge, so CI reads a change once it is on
-`main`.
+A pull request is merged by a rebase, which keeps each commit's message as it was checked. A squash or a merge commit
+has a message that GitHub writes, without a sign-off, and CI would fail on `main` from then on.
 
 ## Releases
 
@@ -124,18 +121,18 @@ Each release is the annotated tag `v<version>` on the commit on `main` that sets
 1. A pull request sets the version in both manifests and adds the release's entry to
    [`CHANGELOG.md`](./CHANGELOG.md).
 2. It is merged to `main`.
-3. A maintainer tags that commit with an annotated tag (`git tag -a v<version> -m v<version> <commit>`) and pushes
-   the tag.
-4. A maintainer dispatches the `publish` workflow and the `publish-pypi` workflow from the tag. The first job of each
-   fails unless the run's ref is the annotated tag of the version its manifest names and the tag's commit is on
-   `main`. CI then runs every check on that commit. Only then does `publish` pack the npm package and stage it on
-   npm, where a maintainer approves it, and `publish-pypi` build the sdist and wheel and publish them to PyPI. Both
-   publish by trusted publishing, with no token: `publish` in the environment `npm`, `publish-pypi` in the
-   environment `pypi`.
+3. Each tool that a workflow names by its version or its address (Node.js, pnpm, uv, mypy, the browsers and workerd) is
+   held to its published advisories. Dependabot tells of the actions alone.
+4. Once CI has passed on that commit, a maintainer tags it with an annotated tag (`git tag -a v<version> -m v<version>
+   <commit>`) and pushes the tag.
+5. A maintainer dispatches the `release` workflow from the tag. Its first job fails unless the run's ref is the
+   annotated tag of the version that both manifests name and the tag's commit is on `main`. CI then runs every check
+   on that commit. Only then are the files that CI packed and tested published, and no others: the tarball is staged
+   on npm, where a maintainer approves it, and then the sdist and the wheel are published to PyPI. Both are published
+   by trusted publishing, with no token: the one in the environment `npm`, the other in the environment `pypi`.
 
-The packed npm package and the Python distributions carry a copy of `vectors/`: `typescript/prepack.mjs` copies the
-vectors and the changelog into `typescript/` when the package is packed, and the wheel takes them through
-`python/vectors`, a link to the root's folder.
+The npm package carries the vectors, `refusals.json`, the changelog and the licence. The wheel carries the vectors
+and `refusals.json`, and the sdist the changelog as well.
 
 ## Code of conduct
 

@@ -1,7 +1,7 @@
 {
   "name": "@integraledger/lcp-core",
-  "version": "0.2.0",
-  "description": "The pure core of the Legal Context Protocol (LCP): assemble an Agentic Transaction Record (ATR), hash it to H, compare hashes, write and read H's forms, canonical JSON, base64, one exact JSON reader, and the seller's discovery document.",
+  "version": "1.0.0",
+  "description": "Pure functions for the Legal Context Protocol (LCP): the SHA-256 hash (H) of a file's bytes and the forms it is written in, and the seller's discovery document. Beside them: canonical JSON, one exact JSON reader and base64.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -23,29 +23,29 @@
   "type": "module",
   "sideEffects": false,
   "engines": {
-    "node": ">=24.22.1"
+    "node": ">=24"
   },
   "publishConfig": {
     "access": "public"
   },
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
       "default": "./dist/index.js"
-    }
+    },
+    "./refusals.json": "./refusals.json",
+    "./vectors/*": "./vectors/*"
   },
   "files": [
     "dist",
     "vectors",
-    "CHANGELOG.md",
-    "LICENSE"
+    "refusals.json",
+    "CHANGELOG.md"
   ],
   "scripts": {
-    "build": "node boundaries.mjs && tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "pnpm run build && node --test vectors.test.mjs",
-    "prepack": "node prepack.mjs"
+    "build": "node boundaries.mjs && node copies.mjs && tsc -p tsconfig.json",
+    "test": "pnpm run build && node --test"
   },
   "devDependencies": {
     "@types/node": "26.6.12",

@@ -1,15 +1,25 @@
-/** The fixed words that name why an input is refused. Each refusal carries one of them as its `code`. */
-export type RefusalCode =
+/** The words by which this package refuses. What each means is in `refusals.json`, which the package ships. */
+export type RefusalWord =
   | "wrong-type"
   | "wrong-length"
   | "bad-form"
-  | "no-json-form"
   | "not-json"
-  | "inexact-number"
   | "byte-order-mark"
-  | "duplicate-member";
+  | "duplicate-member"
+  | "lone-surrogate"
+  | "noncharacter"
+  | "inexact-number"
+  | "negative-zero"
+  | "no-json-form";
 
-/** An error whose `code` names the refusal. The message explains it and is not fixed. */
-export function refused(code: RefusalCode, message: string): Error {
-  return Object.assign(new Error(message), { code });
+const MOST_SHOWN = 40;
+
+/** The error that is thrown where an input is refused. Its `code` is the word; its message explains it and is not fixed. */
+export function refusal(word: RefusalWord, message: string): Error & { code: RefusalWord } {
+  return Object.assign(new Error(message), { code: word });
+}
+
+/** What a message shows of an input: no more than its first 40 characters. */
+export function shown(text: string): string {
+  return text.length <= MOST_SHOWN ? text : `${text.slice(0, MOST_SHOWN)}…`;
 }

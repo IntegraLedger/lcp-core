@@ -1,28 +1,20 @@
-import { createHash } from "node:crypto";
-import { refused } from "./refusal.js";
+import { requireBytes } from "./bytes.js";
+import { refusal } from "./refusal.js";
+import { sha256 } from "./sha256.js";
 
-const HASH_LENGTH = 32;
+export const HASH_LENGTH = 32;
 
 /** Throws unless the value is exactly 32 bytes. */
-export function requireHash(h: Uint8Array): void {
-  if (!(h instanceof Uint8Array)) {
-    throw refused("wrong-type", `a hash is ${HASH_LENGTH} bytes; got ${typeof h}`);
-  }
+export function requireHash(h: unknown): asserts h is Uint8Array {
+  requireBytes(h, "a hash is bytes");
   if (h.length !== HASH_LENGTH) {
-    throw refused("wrong-length", `a hash is ${HASH_LENGTH} bytes; got ${h.length} bytes`);
+    throw refusal("wrong-length", `a hash is ${HASH_LENGTH} bytes; got ${h.length} bytes`);
   }
 }
 
-/** The SHA-256 digest of the given bytes. */
-export function sha256(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
-  if (!(bytes instanceof Uint8Array)) {
-    throw refused("wrong-type", "SHA-256 is taken over bytes");
-  }
-  return new Uint8Array(createHash("sha256").update(bytes).digest());
-}
-
-/** H: the SHA-256 digest of exactly the given ATR bytes. */
+/** H: the SHA-256 digest of exactly the given bytes, those of a file in any format. */
 export function hashAtr(atr: Uint8Array): Uint8Array<ArrayBuffer> {
+  requireBytes(atr, "H is taken over a file's bytes");
   return sha256(atr);
 }
 
@@ -30,10 +22,5 @@ export function hashAtr(atr: Uint8Array): Uint8Array<ArrayBuffer> {
 export function hashesEqual(a: Uint8Array, b: Uint8Array): boolean {
   requireHash(a);
   requireHash(b);
-  for (let i = 0; i < HASH_LENGTH; i++) {
-    if (a[i] !== b[i]) {
-      return false;
-    }
-  }
-  return true;
+  return a.every((byte, i) => byte === b[i]);
 }

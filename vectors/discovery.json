@@ -1,37 +1,40 @@
 {
-  "about": "buildDiscoveryDocument: the seller's discovery document (LCP §2) as canonical JSON text, with atrHash written as lowercase 0x hex; readDiscoveryDocument: the document from its JSON text, atrHash read as H's 32 bytes. Members not known are ignored (LCP §2.5). A text that could be read two ways is refused as readJson refuses it, so a document that names atrHash twice is refused. In both, atrHash is bytes and follows the bytes convention.",
-  "basis": "Member names and types are LCP §2.4 and §2.5. The texts were written here with Python's json.dumps, sorted keys and no spaces, which is RFC 8785 for these all-string values. That a member of the wrong type is refused, and that a known member outside the protocol's list is dropped on build, rest on the two packages agreeing.",
-  "format": "Each file is one JSON object: `about` says what the file covers, `basis` says where its expected values come from, `format` is this text, and `cases` is a list. Each case has a `name`, a `function` (the exported name, as the TypeScript package spells it), an `input` object holding the function's arguments by name, and exactly one of `output` (the expected result; null where the function gives no value, as for a reference of a type it does not recognise) or `refusal`. A refusal is named by one fixed word, which every language's package puts on the error it raises, as the error's `code`; the error's message explains it and is not fixed. The words: wrong-type (a value of the wrong type, or a required member absent); wrong-length (a hash that is not 32 bytes); bad-form (text or bytes not in their one written form); no-json-form (a value JSON cannot write); not-json (text that is not JSON); inexact-number (a whole number that no double is, or that is written in digits alone and beyond 2^53 - 1; or a number beyond the largest double); byte-order-mark (a byte-order mark before JSON text); duplicate-member (an object that names a member twice). Conventions: a string argument may be given as {\"repeat\": [[text, count], ...]}, the string made of each text repeated its count of times, in order; bytes are written as lowercase hex without a prefix; where an argument is bytes, an object {\"notBytes\": X} passes X itself, unconverted, to test a refusal of a wrong type; a double given as {\"double\": \"<16 hex digits>\"} is the IEEE 754 binary64 value with those bits, big-endian. A runner that meets a function, a refusal word or a key it does not know fails.",
+  "about": "buildDiscoveryDocument: the seller's discovery document (LCP §2) as canonical JSON text, with atrHash written as lowercase 0x hex; readDiscoveryDocument: the document from its JSON text or from the bytes of the file that holds it, atrHash read as H's 32 bytes. A member that is not known is written as it is given, and given as it was read; it is not interpreted. A text that could be read two ways is refused as readJson refuses it, so a document that names atrHash twice is refused.",
+  "basis": "Member names and types are LCP §2.4 and §2.5, which lets the set of members grow. The texts were written with Python's json.dumps, sorted keys and no spaces, which is RFC 8785 for these values. That a member of the wrong type is refused is this package's own.",
   "cases": [
     {
       "name": "minimal, LCP §2.4",
       "function": "buildDiscoveryDocument",
-      "input": {
-        "document": {
+      "input": [
+        {
           "terms": "https://example.com/terms/v3.md"
         }
-      },
+      ],
       "output": "{\"terms\":\"https://example.com/terms/v3.md\"}"
     },
     {
       "name": "with H, LCP §2.7 Level 2",
       "function": "buildDiscoveryDocument",
-      "input": {
-        "document": {
+      "input": [
+        {
           "terms": "https://example.com/terms/v3.md",
-          "atrHash": "7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069"
+          "atrHash": {
+            "bytes": "7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069"
+          }
         }
-      },
+      ],
       "output": "{\"atrHash\":\"0x7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069\",\"terms\":\"https://example.com/terms/v3.md\"}"
     },
     {
       "name": "every member of LCP §2.5",
       "function": "buildDiscoveryDocument",
-      "input": {
-        "document": {
+      "input": [
+        {
           "terms": "https://example.com/terms/v3.json",
           "termsFormat": "json",
-          "atrHash": "7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069",
+          "atrHash": {
+            "bytes": "7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069"
+          },
           "acceptanceRequired": true,
           "disputeResolution": {
             "method": "Dispute Resolution Service Rules",
@@ -48,115 +51,121 @@
           },
           "api": "https://api.example.com/legal-context/v1"
         }
-      },
+      ],
       "output": "{\"acceptanceRequired\":true,\"api\":\"https://api.example.com/legal-context/v1\",\"atrHash\":\"0x7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069\",\"contact\":{\"legal\":\"legal@example.com\",\"technical\":\"api-support@example.com\"},\"disputeResolution\":{\"catalog\":\"https://disputes.example.org/.well-known/dispute-services.json\",\"clauseId\":\"sha256:0xabababababababababababababababababababababababababababababababab\",\"contact\":\"disputes@example.com\",\"jurisdiction\":\"New York, USA\",\"method\":\"Dispute Resolution Service Rules\",\"source\":\"https://disputes.example.org/clauses/commercial-arbitration\"},\"returns\":\"https://example.com/api/returns\",\"terms\":\"https://example.com/terms/v3.json\",\"termsFormat\":\"json\"}"
     },
     {
-      "name": "members it does not know are left out",
+      "name": "members it does not know are written as they are given, inside contact and disputeResolution too",
       "function": "buildDiscoveryDocument",
-      "input": {
-        "document": {
+      "input": [
+        {
           "terms": "https://example.com/t.md",
           "x-other": 1,
           "contact": {
             "legal": "l@example.com",
             "fax": "1"
+          },
+          "disputeResolution": {
+            "seat": [
+              "Oslo",
+              null
+            ]
           }
         }
-      },
-      "output": "{\"contact\":{\"legal\":\"l@example.com\"},\"terms\":\"https://example.com/t.md\"}"
+      ],
+      "output": "{\"contact\":{\"fax\":\"1\",\"legal\":\"l@example.com\"},\"disputeResolution\":{\"seat\":[\"Oslo\",null]},\"terms\":\"https://example.com/t.md\",\"x-other\":1}"
     },
     {
       "name": "an empty disputeResolution is kept",
       "function": "buildDiscoveryDocument",
-      "input": {
-        "document": {
+      "input": [
+        {
           "terms": "https://example.com/t.md",
           "disputeResolution": {}
         }
-      },
+      ],
       "output": "{\"disputeResolution\":{},\"terms\":\"https://example.com/t.md\"}"
     },
     {
       "name": "terms missing",
       "function": "buildDiscoveryDocument",
-      "input": {
-        "document": {
+      "input": [
+        {
           "termsFormat": "json"
         }
-      },
+      ],
       "refusal": "wrong-type"
     },
     {
       "name": "terms not a string",
       "function": "buildDiscoveryDocument",
-      "input": {
-        "document": {
+      "input": [
+        {
           "terms": 3
         }
-      },
+      ],
       "refusal": "wrong-type"
     },
     {
       "name": "acceptanceRequired a string",
       "function": "buildDiscoveryDocument",
-      "input": {
-        "document": {
+      "input": [
+        {
           "terms": "https://example.com/t.md",
           "acceptanceRequired": "true"
         }
-      },
+      ],
       "refusal": "wrong-type"
     },
     {
       "name": "atrHash of 31 bytes",
       "function": "buildDiscoveryDocument",
-      "input": {
-        "document": {
+      "input": [
+        {
           "terms": "https://example.com/t.md",
-          "atrHash": "7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d90"
+          "atrHash": {
+            "bytes": "7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d90"
+          }
         }
-      },
+      ],
       "refusal": "wrong-length"
     },
     {
       "name": "atrHash given as hex text, not bytes",
       "function": "buildDiscoveryDocument",
-      "input": {
-        "document": {
+      "input": [
+        {
           "terms": "https://example.com/t.md",
-          "atrHash": {
-            "notBytes": "0x7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069"
-          }
+          "atrHash": "0x7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069"
         }
-      },
+      ],
       "refusal": "wrong-type"
     },
     {
       "name": "contact an array",
       "function": "buildDiscoveryDocument",
-      "input": {
-        "document": {
+      "input": [
+        {
           "terms": "https://example.com/t.md",
           "contact": []
         }
-      },
+      ],
       "refusal": "wrong-type"
     },
     {
       "name": "document an array",
       "function": "buildDiscoveryDocument",
-      "input": {
-        "document": []
-      },
+      "input": [
+        []
+      ],
       "refusal": "wrong-type"
     },
     {
       "name": "read the minimal document",
       "function": "readDiscoveryDocument",
-      "input": {
-        "text": "{\"terms\":\"https://example.com/terms/v3.md\"}"
-      },
+      "input": [
+        "{\"terms\":\"https://example.com/terms/v3.md\"}"
+      ],
       "output": {
         "terms": "https://example.com/terms/v3.md"
       }
@@ -164,13 +173,15 @@
     {
       "name": "read every member",
       "function": "readDiscoveryDocument",
-      "input": {
-        "text": "{\"acceptanceRequired\":true,\"api\":\"https://api.example.com/legal-context/v1\",\"atrHash\":\"0x7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069\",\"contact\":{\"legal\":\"legal@example.com\",\"technical\":\"api-support@example.com\"},\"disputeResolution\":{\"catalog\":\"https://disputes.example.org/.well-known/dispute-services.json\",\"clauseId\":\"sha256:0xabababababababababababababababababababababababababababababababab\",\"contact\":\"disputes@example.com\",\"jurisdiction\":\"New York, USA\",\"method\":\"Dispute Resolution Service Rules\",\"source\":\"https://disputes.example.org/clauses/commercial-arbitration\"},\"returns\":\"https://example.com/api/returns\",\"terms\":\"https://example.com/terms/v3.json\",\"termsFormat\":\"json\"}"
-      },
+      "input": [
+        "{\"acceptanceRequired\":true,\"api\":\"https://api.example.com/legal-context/v1\",\"atrHash\":\"0x7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069\",\"contact\":{\"legal\":\"legal@example.com\",\"technical\":\"api-support@example.com\"},\"disputeResolution\":{\"catalog\":\"https://disputes.example.org/.well-known/dispute-services.json\",\"clauseId\":\"sha256:0xabababababababababababababababababababababababababababababababab\",\"contact\":\"disputes@example.com\",\"jurisdiction\":\"New York, USA\",\"method\":\"Dispute Resolution Service Rules\",\"source\":\"https://disputes.example.org/clauses/commercial-arbitration\"},\"returns\":\"https://example.com/api/returns\",\"terms\":\"https://example.com/terms/v3.json\",\"termsFormat\":\"json\"}"
+      ],
       "output": {
         "terms": "https://example.com/terms/v3.json",
         "termsFormat": "json",
-        "atrHash": "7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069",
+        "atrHash": {
+          "bytes": "7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069"
+        },
         "acceptanceRequired": true,
         "disputeResolution": {
           "method": "Dispute Resolution Service Rules",
@@ -191,185 +202,226 @@
     {
       "name": "read with whitespace, uppercase hex and members it does not know",
       "function": "readDiscoveryDocument",
-      "input": {
-        "text": "{\n  \"terms\": \"https://example.com/terms/v3.md\",\n  \"atrHash\": \"0x7F83B1657FF1FC53B92DC18148A1D65DFC2D4B1FA3D677284ADDD200126D9069\",\n  \"acceptanceRequired\": false\n,\n  \"x-other\": [1, {\"a\": null}],\n  \"disputeResolution\": {\"method\": \"m\", \"fee\": 3}\n}"
-      },
+      "input": [
+        "{\n  \"terms\": \"https://example.com/terms/v3.md\",\n  \"atrHash\": \"0x7F83B1657FF1FC53B92DC18148A1D65DFC2D4B1FA3D677284ADDD200126D9069\",\n  \"acceptanceRequired\": false\n,\n  \"x-other\": [1, {\"a\": null}],\n  \"disputeResolution\": {\"method\": \"m\", \"fee\": 3}\n}"
+      ],
       "output": {
         "terms": "https://example.com/terms/v3.md",
-        "atrHash": "7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069",
+        "atrHash": {
+          "bytes": "7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069"
+        },
         "acceptanceRequired": false,
+        "x-other": [
+          1,
+          {
+            "a": null
+          }
+        ],
         "disputeResolution": {
-          "method": "m"
+          "method": "m",
+          "fee": 3
         }
       }
     },
     {
       "name": "read: terms missing",
       "function": "readDiscoveryDocument",
-      "input": {
-        "text": "{\"atrHash\":\"0x7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069\"}"
-      },
+      "input": [
+        "{\"atrHash\":\"0x7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069\"}"
+      ],
       "refusal": "wrong-type"
     },
     {
       "name": "read: terms null",
       "function": "readDiscoveryDocument",
-      "input": {
-        "text": "{\"terms\":null}"
-      },
+      "input": [
+        "{\"terms\":null}"
+      ],
       "refusal": "wrong-type"
     },
     {
       "name": "read: termsFormat a number",
       "function": "readDiscoveryDocument",
-      "input": {
-        "text": "{\"terms\":\"t\",\"termsFormat\":1}"
-      },
+      "input": [
+        "{\"terms\":\"t\",\"termsFormat\":1}"
+      ],
       "refusal": "wrong-type"
     },
     {
       "name": "read: acceptanceRequired 1",
       "function": "readDiscoveryDocument",
-      "input": {
-        "text": "{\"terms\":\"t\",\"acceptanceRequired\":1}"
-      },
+      "input": [
+        "{\"terms\":\"t\",\"acceptanceRequired\":1}"
+      ],
       "refusal": "wrong-type"
     },
     {
       "name": "read: disputeResolution a string",
       "function": "readDiscoveryDocument",
-      "input": {
-        "text": "{\"terms\":\"t\",\"disputeResolution\":\"x\"}"
-      },
+      "input": [
+        "{\"terms\":\"t\",\"disputeResolution\":\"x\"}"
+      ],
       "refusal": "wrong-type"
     },
     {
       "name": "read: disputeResolution.contact an object",
       "function": "readDiscoveryDocument",
-      "input": {
-        "text": "{\"terms\":\"t\",\"disputeResolution\":{\"contact\":{}}}"
-      },
+      "input": [
+        "{\"terms\":\"t\",\"disputeResolution\":{\"contact\":{}}}"
+      ],
       "refusal": "wrong-type"
     },
     {
       "name": "read: contact.technical null",
       "function": "readDiscoveryDocument",
-      "input": {
-        "text": "{\"terms\":\"t\",\"contact\":{\"technical\":null}}"
-      },
+      "input": [
+        "{\"terms\":\"t\",\"contact\":{\"technical\":null}}"
+      ],
       "refusal": "wrong-type"
     },
     {
       "name": "read: atrHash a number",
       "function": "readDiscoveryDocument",
-      "input": {
-        "text": "{\"terms\":\"t\",\"atrHash\":7}"
-      },
+      "input": [
+        "{\"terms\":\"t\",\"atrHash\":7}"
+      ],
       "refusal": "wrong-type"
     },
     {
       "name": "read: atrHash without 0x",
       "function": "readDiscoveryDocument",
-      "input": {
-        "text": "{\"terms\":\"t\",\"atrHash\":\"7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069\"}"
-      },
+      "input": [
+        "{\"terms\":\"t\",\"atrHash\":\"7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069\"}"
+      ],
       "refusal": "bad-form"
     },
     {
       "name": "read: atrHash in the lcp string form",
       "function": "readDiscoveryDocument",
-      "input": {
-        "text": "{\"terms\":\"t\",\"atrHash\":\"lcp:sha256:0x7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069\"}"
-      },
+      "input": [
+        "{\"terms\":\"t\",\"atrHash\":\"lcp:sha256:0x7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069\"}"
+      ],
       "refusal": "bad-form"
     },
     {
       "name": "read: an array",
       "function": "readDiscoveryDocument",
-      "input": {
-        "text": "[{\"terms\":\"t\"}]"
-      },
+      "input": [
+        "[{\"terms\":\"t\"}]"
+      ],
       "refusal": "wrong-type"
     },
     {
       "name": "read: not JSON",
       "function": "readDiscoveryDocument",
-      "input": {
-        "text": "terms: t"
-      },
+      "input": [
+        "terms: t"
+      ],
       "refusal": "not-json"
     },
     {
       "name": "read: truncated JSON",
       "function": "readDiscoveryDocument",
-      "input": {
-        "text": "{\"terms\":\"t\""
-      },
+      "input": [
+        "{\"terms\":\"t\""
+      ],
       "refusal": "not-json"
     },
     {
       "name": "read: NaN is not JSON",
       "function": "readDiscoveryDocument",
-      "input": {
-        "text": "{\"terms\":\"t\",\"x\":NaN}"
-      },
+      "input": [
+        "{\"terms\":\"t\",\"x\":NaN}"
+      ],
       "refusal": "not-json"
     },
     {
       "name": "read: a byte order mark is not JSON",
       "function": "readDiscoveryDocument",
-      "input": {
-        "text": "﻿{\"terms\":\"t\"}"
-      },
+      "input": [
+        "\ufeff{\"terms\":\"t\"}"
+      ],
       "refusal": "byte-order-mark"
     },
     {
-      "name": "read: not a string",
+      "name": "read: neither text nor bytes",
       "function": "readDiscoveryDocument",
-      "input": {
-        "text": {
+      "input": [
+        {
           "terms": "t"
         }
-      },
+      ],
       "refusal": "wrong-type"
+    },
+    {
+      "name": "read: from the file's bytes",
+      "function": "readDiscoveryDocument",
+      "input": [
+        {
+          "bytes": "7b227465726d73223a2268747470733a2f2f73656c6c65722e6578616d706c652f7465726d732f31227d"
+        }
+      ],
+      "output": {
+        "terms": "https://seller.example/terms/1"
+      }
+    },
+    {
+      "name": "read: from bytes that are not UTF-8",
+      "function": "readDiscoveryDocument",
+      "input": [
+        {
+          "bytes": "7b227465726d73223a22ff227d"
+        }
+      ],
+      "refusal": "not-json"
+    },
+    {
+      "name": "read: from bytes with a byte-order mark before the text",
+      "function": "readDiscoveryDocument",
+      "input": [
+        {
+          "bytes": "efbbbf7b227465726d73223a2274227d"
+        }
+      ],
+      "refusal": "byte-order-mark"
     },
     {
       "name": "read: atrHash named twice",
       "function": "readDiscoveryDocument",
-      "input": {
-        "text": "{\"terms\":\"t\",\"atrHash\":\"0x7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069\",\"atrHash\":\"0x2222222222222222222222222222222222222222222222222222222222222222\"}"
-      },
+      "input": [
+        "{\"terms\":\"t\",\"atrHash\":\"0x7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069\",\"atrHash\":\"0x2222222222222222222222222222222222222222222222222222222222222222\"}"
+      ],
       "refusal": "duplicate-member"
     },
     {
       "name": "read: atrHash named twice with the same value",
       "function": "readDiscoveryDocument",
-      "input": {
-        "text": "{\"terms\":\"t\",\"atrHash\":\"0x7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069\",\"atrHash\":\"0x7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069\"}"
-      },
+      "input": [
+        "{\"terms\":\"t\",\"atrHash\":\"0x7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069\",\"atrHash\":\"0x7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069\"}"
+      ],
       "refusal": "duplicate-member"
     },
     {
       "name": "read: a member it does not know, named twice",
       "function": "readDiscoveryDocument",
-      "input": {
-        "text": "{\"terms\":\"t\",\"x\":1,\"x\":1}"
-      },
+      "input": [
+        "{\"terms\":\"t\",\"x\":1,\"x\":1}"
+      ],
       "refusal": "duplicate-member"
     },
     {
       "name": "read: a large whole number in a member it does not know",
       "function": "readDiscoveryDocument",
-      "input": {
-        "text": "{\"terms\":\"t\",\"x\":9007199254740993}"
-      },
+      "input": [
+        "{\"terms\":\"t\",\"x\":9007199254740993}"
+      ],
       "refusal": "inexact-number"
     },
     {
-      "name": "read: a member it does not know, nested 3000 deep",
+      "name": "read: a member it does not know, nested 2000 deep, holding a number that a double rounds",
       "function": "readDiscoveryDocument",
-      "input": {
-        "text": {
+      "input": [
+        {
           "repeat": [
             [
               "{\"terms\":\"t\",\"x\":",
@@ -377,11 +429,15 @@
             ],
             [
               "[",
-              3000
+              1999
+            ],
+            [
+              "9007199254740993",
+              1
             ],
             [
               "]",
-              3000
+              1999
             ],
             [
               "}",
@@ -389,16 +445,14 @@
             ]
           ]
         }
-      },
-      "output": {
-        "terms": "t"
-      }
+      ],
+      "refusal": "inexact-number"
     },
     {
-      "name": "read: a member it does not know, nested 10000 deep",
+      "name": "read: a member it does not know, nested 2000 deep, one brace short",
       "function": "readDiscoveryDocument",
-      "input": {
-        "text": {
+      "input": [
+        {
           "repeat": [
             [
               "{\"terms\":\"t\",\"x\":",
@@ -406,7 +460,7 @@
             ],
             [
               "{\"a\":",
-              10000
+              1999
             ],
             [
               "null",
@@ -414,13 +468,305 @@
             ],
             [
               "}",
-              10001
+              1999
             ]
           ]
         }
-      },
+      ],
+      "refusal": "not-json"
+    },
+    {
+      "name": "an empty link is written as it is given",
+      "function": "buildDiscoveryDocument",
+      "input": [
+        {
+          "terms": ""
+        }
+      ],
+      "output": "{\"terms\":\"\"}"
+    },
+    {
+      "name": "termsFormat null: a member that is there has its type",
+      "function": "buildDiscoveryDocument",
+      "input": [
+        {
+          "terms": "https://example.com/t.md",
+          "termsFormat": null
+        }
+      ],
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "a member it does not know that has no JSON form",
+      "function": "buildDiscoveryDocument",
+      "input": [
+        {
+          "terms": "https://example.com/t.md",
+          "x": {
+            "foreign": true
+          }
+        }
+      ],
+      "refusal": "no-json-form"
+    },
+    {
+      "name": "read: members it does not know inside contact and disputeResolution are given as they were read",
+      "function": "readDiscoveryDocument",
+      "input": [
+        "{\"contact\":{\"fax\":\"1\",\"legal\":\"l\"},\"disputeResolution\":{\"seat\":\"Oslo\"},\"terms\":\"t\"}"
+      ],
       "output": {
+        "contact": {
+          "fax": "1",
+          "legal": "l"
+        },
+        "disputeResolution": {
+          "seat": "Oslo"
+        },
         "terms": "t"
+      }
+    },
+    {
+      "name": "read: a lone surrogate in a member it does not know",
+      "function": "readDiscoveryDocument",
+      "input": [
+        "{\"terms\":\"t\",\"x\":\"\\ud800\"}"
+      ],
+      "refusal": "lone-surrogate"
+    },
+    {
+      "name": "termsFormat a number",
+      "function": "buildDiscoveryDocument",
+      "input": [
+        {
+          "terms": "https://example.com/t.md",
+          "termsFormat": 1
+        }
+      ],
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "returns a number",
+      "function": "buildDiscoveryDocument",
+      "input": [
+        {
+          "terms": "https://example.com/t.md",
+          "returns": 1
+        }
+      ],
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "api a number",
+      "function": "buildDiscoveryDocument",
+      "input": [
+        {
+          "terms": "https://example.com/t.md",
+          "api": 1
+        }
+      ],
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "disputeResolution.method a number",
+      "function": "buildDiscoveryDocument",
+      "input": [
+        {
+          "terms": "https://example.com/t.md",
+          "disputeResolution": {
+            "method": 1
+          }
+        }
+      ],
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "disputeResolution.jurisdiction a number",
+      "function": "buildDiscoveryDocument",
+      "input": [
+        {
+          "terms": "https://example.com/t.md",
+          "disputeResolution": {
+            "jurisdiction": 1
+          }
+        }
+      ],
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "disputeResolution.contact a number",
+      "function": "buildDiscoveryDocument",
+      "input": [
+        {
+          "terms": "https://example.com/t.md",
+          "disputeResolution": {
+            "contact": 1
+          }
+        }
+      ],
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "disputeResolution.clauseId a number",
+      "function": "buildDiscoveryDocument",
+      "input": [
+        {
+          "terms": "https://example.com/t.md",
+          "disputeResolution": {
+            "clauseId": 1
+          }
+        }
+      ],
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "disputeResolution.source a number",
+      "function": "buildDiscoveryDocument",
+      "input": [
+        {
+          "terms": "https://example.com/t.md",
+          "disputeResolution": {
+            "source": 1
+          }
+        }
+      ],
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "disputeResolution.catalog a number",
+      "function": "buildDiscoveryDocument",
+      "input": [
+        {
+          "terms": "https://example.com/t.md",
+          "disputeResolution": {
+            "catalog": 1
+          }
+        }
+      ],
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "contact.legal a number",
+      "function": "buildDiscoveryDocument",
+      "input": [
+        {
+          "terms": "https://example.com/t.md",
+          "contact": {
+            "legal": 1
+          }
+        }
+      ],
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "contact.technical a number",
+      "function": "buildDiscoveryDocument",
+      "input": [
+        {
+          "terms": "https://example.com/t.md",
+          "contact": {
+            "technical": 1
+          }
+        }
+      ],
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "read: returns a number",
+      "function": "readDiscoveryDocument",
+      "input": [
+        "{\"returns\":1,\"terms\":\"t\"}"
+      ],
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "read: api a number",
+      "function": "readDiscoveryDocument",
+      "input": [
+        "{\"api\":1,\"terms\":\"t\"}"
+      ],
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "read: disputeResolution.method a number",
+      "function": "readDiscoveryDocument",
+      "input": [
+        "{\"disputeResolution\":{\"method\":1},\"terms\":\"t\"}"
+      ],
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "read: disputeResolution.jurisdiction a number",
+      "function": "readDiscoveryDocument",
+      "input": [
+        "{\"disputeResolution\":{\"jurisdiction\":1},\"terms\":\"t\"}"
+      ],
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "read: disputeResolution.clauseId a number",
+      "function": "readDiscoveryDocument",
+      "input": [
+        "{\"disputeResolution\":{\"clauseId\":1},\"terms\":\"t\"}"
+      ],
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "read: disputeResolution.source a number",
+      "function": "readDiscoveryDocument",
+      "input": [
+        "{\"disputeResolution\":{\"source\":1},\"terms\":\"t\"}"
+      ],
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "read: disputeResolution.catalog a number",
+      "function": "readDiscoveryDocument",
+      "input": [
+        "{\"disputeResolution\":{\"catalog\":1},\"terms\":\"t\"}"
+      ],
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "read: contact.legal a number",
+      "function": "readDiscoveryDocument",
+      "input": [
+        "{\"contact\":{\"legal\":1},\"terms\":\"t\"}"
+      ],
+      "refusal": "wrong-type"
+    },
+    {
+      "name": "a noncharacter in terms: what is written can be read",
+      "function": "buildDiscoveryDocument",
+      "input": [
+        {
+          "terms": {
+            "utf16": "0074ffff"
+          }
+        }
+      ],
+      "refusal": "noncharacter"
+    },
+    {
+      "name": "a member it does not know, named constructor",
+      "function": "buildDiscoveryDocument",
+      "input": [
+        {
+          "terms": "https://example.com/t.md",
+          "constructor": 1
+        }
+      ],
+      "output": "{\"constructor\":1,\"terms\":\"https://example.com/t.md\"}"
+    },
+    {
+      "name": "read: a member it does not know, named constructor",
+      "function": "readDiscoveryDocument",
+      "input": [
+        "{\"constructor\":1,\"terms\":\"t\"}"
+      ],
+      "output": {
+        "terms": "t",
+        "constructor": 1
       }
     }
   ]

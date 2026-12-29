@@ -1,11 +1,16 @@
 [project]
 name = "integraledger-lcp-core"
-version = "0.2.0"
-description = "The pure core of the Legal Context Protocol (LCP): assemble an Agentic Transaction Record (ATR), hash it to H, compare hashes, write and read H's forms, canonical JSON, base64, one exact JSON reader, and the seller's discovery document."
+version = "1.0.0"
+description = "Pure functions for the Legal Context Protocol (LCP): the SHA-256 hash (H) of a file's bytes and the forms it is written in, and the seller's discovery document. Beside them: canonical JSON, one exact JSON reader and base64."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 keywords = ["legal-context-protocol", "lcp", "agentic-transaction-record", "atr", "agentic-commerce", "sha256", "canonical-json", "rfc8785"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Programming Language :: Python :: 3 :: Only",
+    "Typing :: Typed",
+]
 requires-python = ">=3.12"
 dependencies = []
 
@@ -13,25 +18,31 @@ dependencies = []
 Homepage = "https://github.com/IntegraLedger/lcp-core/tree/main/python#readme"
 Repository = "https://github.com/IntegraLedger/lcp-core"
 Issues = "https://github.com/IntegraLedger/lcp-core/issues"
+Changelog = "https://github.com/IntegraLedger/lcp-core/blob/main/CHANGELOG.md"
 
+# The build backend and all that it needs, each by its exact version.
 [build-system]
-requires = ["hatchling==1.33.0"]
+requires = [
+    "hatchling==1.33.0",
+    "packaging==26.4",
+    "pathspec==1.1.1",
+    "pluggy==1.7.0",
+    "tomlkit==0.15.3",
+    "trove-classifiers==2026.9.21.13",
+]
 build-backend = "hatchling.build"
 
+# The package holds the vectors and the words of a refusal. In the repository each is a link in the package's
+# folder to the one copy at the root; the sdist and the wheel hold them as files.
 [tool.hatch.build.targets.wheel]
 packages = ["src/integraledger_lcp_core"]
 
-# The vectors ship inside the package, at integraledger_lcp_core/vectors. vectors here is a link to the repository
-# root's folder, which holds the one copy; the sdist holds them as files.
-[tool.hatch.build.targets.wheel.force-include]
-"vectors" = "integraledger_lcp_core/vectors"
-
-[tool.hatch.build.hooks.custom]
-path = "hatch_build.py"
-
+# A folder that is a link is read through; a file that is one would go into the sdist as a link to nothing. The two that
+# are taken from the root make the repository the one place to build an sdist in; a wheel is built from either.
 [tool.hatch.build.targets.sdist]
-only-include = ["src", "hatch_build.py", "pyproject.toml", "README.md", "LICENSE"]
+only-include = ["src"]
+exclude = ["/src/integraledger_lcp_core/refusals.json"]
 
 [tool.hatch.build.targets.sdist.force-include]
-"../vectors" = "vectors"
+"../refusals.json" = "src/integraledger_lcp_core/refusals.json"
 "../CHANGELOG.md" = "CHANGELOG.md"

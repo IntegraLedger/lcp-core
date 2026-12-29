@@ -1,135 +1,61 @@
-// Runs every case of every file in ../vectors against this package's build. Not part of the package: it reads files,
-// and `files` in package.json does not name it. Run with `pnpm test`, which builds first.
+// Every case of ../vectors, run on Node.js. `pnpm test` builds first; runtimes.mjs runs the cases in the other runtimes.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import * as core from "./dist/index.js";
+import * as core from "@integraledger/lcp-core";
+import { runCases } from "./cases.mjs";
 
-const VECTORS = join(import.meta.dirname, "..", "vectors");
-const FILE_KEYS = ["about", "basis", "cases", "format"];
+const here = import.meta.dirname;
+const root = join(here, "..");
+const text = (...path) => readFileSync(join(root, ...path), "utf8");
+const words = Object.keys(JSON.parse(text("refusals.json")).words);
+const texts = Object.fromEntries(
+  readdirSync(join(root, "vectors"))
+    .filter((name) => name.endsWith(".json"))
+    .map((name) => [name, text("vectors", name)]),
+);
+const files = Object.fromEntries(Object.entries(texts).map(([name, held]) => [name, JSON.parse(held)]));
+const results = runCases(core, words, files);
+const others = (results) => results.filter(({ came }) => came !== "holds");
 
-const HEX = /^(?:[0-9a-f]{2})*$/;
+test("every case holds, and none is left out", (t) => {
+  t.diagnostic(`${results.length} cases, in ${Object.keys(files).length} files`);
+  assert.deepEqual(others(results), []);
+});
 
-function toBytes(value) {
-  if (typeof value === "string") {
-    assert.match(value, HEX, "a bytes value in a vector is lowercase hex");
-    return new Uint8Array(Buffer.from(value, "hex"));
-  }
-  assert.ok(isObject(value) && Object.keys(value).join() === "notBytes", "a bytes value is hex or {notBytes}");
-  return value.notBytes;
-}
-
-const hex = (bytes) => Buffer.from(bytes).toString("hex");
-
-function isObject(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-// {"double": "<16 hex digits>"} is the binary64 value with those bits.
-function doubles(value) {
-  if (Array.isArray(value)) {
-    return value.map(doubles);
-  }
-  if (isObject(value)) {
-    if (Object.keys(value).join() === "double") {
-      assert.match(value.double, /^[0-9a-f]{16}$/);
-      return new DataView(Uint8Array.from(Buffer.from(value.double, "hex")).buffer).getFloat64(0);
+test("every file has its three members, and every case its own", () => {
+  for (const [name, file] of Object.entries(files)) {
+    assert.deepEqual(Object.keys(file), ["about", "basis", "cases"], name);
+    assert.equal(new Set(file.cases.map((each) => each.name)).size, file.cases.length, `${name}: two cases have one name`);
+    for (const each of file.cases) {
+      assert.match(Object.keys(each).join(), /^name,function,input,(output|refusal)$/, `${name}: ${each.name}`);
     }
-    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, doubles(v)]));
   }
-  return value;
-}
+});
 
-// {"repeat": [[text, count], ...]} is the string made of each text repeated its count of times, in order.
-function text(value) {
-  if (isObject(value) && Object.keys(value).join() === "repeat") {
-    return value.repeat.map(([part, count]) => part.repeat(count)).join("");
-  }
-  return value;
-}
+test("every file can be read by the strictest reader there is: this package's own", () => {
+  for (const [name, held] of Object.entries(texts)) assert.doesNotThrow(() => core.readJson(held), name);
+  assert.doesNotThrow(() => core.readJson(text("refusals.json")));
+});
 
-function discoveryIn(document) {
-  if (isObject(document) && "atrHash" in document) {
-    return { ...document, atrHash: toBytes(document.atrHash) };
-  }
-  return document;
-}
+test("every function that is exported has a case", () => {
+  const covered = new Set(results.map((each) => each.function));
+  assert.deepEqual([...covered].sort(), Object.keys(core).sort());
+});
 
-function discoveryOut(document) {
-  return document.atrHash === undefined ? document : { ...document, atrHash: hex(document.atrHash) };
-}
-
-// Each function: its parameter names, and the call, with its result in the vectors' JSON form.
-const FUNCTIONS = {
-  assembleAtr: [["id", "issued", "content"], ({ id, issued, content }) => hex(core.assembleAtr({ id, issued, content: toBytes(content) }))],
-  hashAtr: [["atr"], ({ atr }) => hex(core.hashAtr(toBytes(atr)))],
-  hashesEqual: [["a", "b"], ({ a, b }) => core.hashesEqual(toBytes(a), toBytes(b))],
-  writeHashHex: [["h"], ({ h }) => core.writeHashHex(toBytes(h))],
-  readHashHex: [["text"], ({ text }) => hex(core.readHashHex(text))],
-  writeHashLcpString: [["h"], ({ h }) => core.writeHashLcpString(toBytes(h))],
-  readHashLcpString: [["text"], ({ text }) => {
-    const h = core.readHashLcpString(text);
-    return h === null ? null : hex(h);
-  }],
-  writeLegalContext: [["h", "legalContextUrl"], ({ h, legalContextUrl }) => core.writeLegalContext(toBytes(h), legalContextUrl)],
-  readLegalContext: [["value"], ({ value }) => {
-    const found = core.readLegalContext(value);
-    return found === null ? null : { hash: hex(found.hash), legalContextUrl: found.legalContextUrl };
-  }],
-  writeHashBytes: [["h"], ({ h }) => hex(core.writeHashBytes(toBytes(h)))],
-  readHashBytes: [["bytes"], ({ bytes }) => hex(core.readHashBytes(toBytes(bytes)))],
-  canonicalJson: [["value"], ({ value }) => core.canonicalJson(doubles(value))],
-  readJson: [["text"], (input) => core.readJson(text(input.text))],
-  canonicalJsonDigest: [["value"], ({ value }) => hex(core.canonicalJsonDigest(doubles(value)))],
-  encodeBase64: [["bytes"], ({ bytes }) => core.encodeBase64(toBytes(bytes))],
-  decodeBase64: [["text"], ({ text }) => hex(core.decodeBase64(text))],
-  encodeBase64Url: [["bytes"], ({ bytes }) => core.encodeBase64Url(toBytes(bytes))],
-  decodeBase64Url: [["text"], ({ text }) => hex(core.decodeBase64Url(text))],
-  buildDiscoveryDocument: [["document"], ({ document }) => core.buildDiscoveryDocument(discoveryIn(document))],
-  readDiscoveryDocument: [["text"], (input) => discoveryOut(core.readDiscoveryDocument(text(input.text)))],
-};
-
-// The words that name a refusal. A refusal passes when the error's `code` is the word the vector names.
-const REFUSALS = new Set([
-  "wrong-type", "wrong-length", "bad-form", "no-json-form", "not-json", "inexact-number", "byte-order-mark",
-  "duplicate-member",
-]);
-
-const files = readdirSync(VECTORS).filter((name) => !name.endsWith(".md"));
-const covered = new Set();
-
-for (const file of files) {
-  test(file, async (t) => {
-    assert.ok(file.endsWith(".json"), `${file} is not a vector file`);
-    const vectors = JSON.parse(readFileSync(join(VECTORS, file), "utf8"));
-    assert.deepEqual(Object.keys(vectors).sort(), FILE_KEYS, `${file} has exactly ${FILE_KEYS.join(", ")}`);
-    assert.ok(vectors.cases.length > 0, `${file} has cases`);
-    for (const vector of vectors.cases) {
-      await t.test(vector.name, () => {
-        const keys = Object.keys(vector).sort().join();
-        assert.ok(keys === "function,input,name,output" || keys === "function,input,name,refusal", `case keys: ${keys}`);
-        const entry = FUNCTIONS[vector.function];
-        assert.ok(entry !== undefined, `no function ${vector.function} in this runner`);
-        const [parameters, call] = entry;
-        assert.deepEqual(Object.keys(vector.input).sort(), [...parameters].sort(), "the input names the parameters");
-        covered.add(vector.function);
-        if ("output" in vector) {
-          assert.deepStrictEqual(call(vector.input), vector.output);
-        } else {
-          assert.ok(REFUSALS.has(vector.refusal), `no refusal word ${vector.refusal} in this runner`);
-          assert.throws(() => call(vector.input), (e) => {
-            assert.equal(e.code, vector.refusal, `refused as ${e.code}, not ${vector.refusal}: ${e.message}`);
-            return true;
-          });
-        }
-      });
-    }
-  });
-}
-
-test("every export has a vector and every function in this runner is exported", () => {
-  const exported = Object.keys(core).sort();
-  assert.deepEqual(Object.keys(FUNCTIONS).sort(), exported);
-  assert.deepEqual([...covered].sort(), exported);
+test("a case that is wrong is found, and one that this runner does not know is not run", () => {
+  const [right] = files["hash.json"].cases;
+  const file = {
+    cases: [
+      right,
+      { ...right, output: { bytes: "00" } },
+      { ...right, output: "00" },
+      { ...right, refusal: "wrong-type", output: undefined },
+      { ...right, refusal: "a-later-word", output: undefined },
+      { ...right, function: "aLaterFunction" },
+    ],
+  };
+  const came = runCases(core, words, { file }).map((each) => each.came);
+  assert.deepEqual(came, ["holds", "fails", "fails", "fails", "not run", "not run"]);
 });

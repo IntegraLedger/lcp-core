@@ -22,23 +22,8 @@ Security fixes are released for the latest published version of each package.
 
 ## What counts
 
-The packages' one job is to be exact about the ATR and H, so a vulnerability is anything that breaks that:
-
-- `assembleAtr` or `hashAtr` giving two different results for the same input, or the same result for different
-  input;
-- `hashesEqual` accepting two different hashes, or a value that is not a 32-byte hash;
-- a reader of H's forms returning a hash the text or object does not hold, or reading H from a reference of another
-  type;
-- `readJson`, `readDiscoveryDocument` or a base64 decoder accepting a text that could be read two ways, or the
-  TypeScript and Python packages reading the same text differently;
-- `canonicalJson` giving two texts for the same value, or one text for different values;
-- a crafted input that makes a function use unbounded memory or time, or fail in a way other than a refusal with its
-  `code`.
-
-## What does not
-
-By design, the packages read no ledger, judge no terms, hold no keys and say nothing about how a payment is made.
-A report that relies on one of these is not a vulnerability in this repository.
+A vulnerability is anything that breaks what the [page of the packages](./README.md) says of them. What that page says
+they do not do, such as limit the size of an input, is not one.
 
 ## Bugs that are not vulnerabilities
 
